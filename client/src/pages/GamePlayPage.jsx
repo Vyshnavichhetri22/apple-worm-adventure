@@ -5,6 +5,7 @@ import GameCanvas from '../components/game/GameCanvas';
 import GameControls from '../components/game/GameControls';
 import { VictoryDialog, FailureDialog } from '../components/game/GameDialogs';
 import RewardedAdModal from '../components/game/RewardedAdModal';
+import LevelOneOnboardingBanner from '../components/game/LevelOneOnboardingBanner';
 import levelService from '../services/levelService';
 import dailyChallengeService from '../services/dailyChallengeService';
 import walletService from '../services/walletService';
@@ -19,6 +20,26 @@ const ITEM_PRICES = {
   UNDO: 40,
   HINT: 50,
   BOOSTER: 100,
+};
+
+const ONBOARDING_STORAGE_KEY = 'awa_level1_onboarded';
+
+const getIsLevelOneOnboarded = () => {
+  try {
+    return typeof window !== 'undefined' && window.localStorage?.getItem(ONBOARDING_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+};
+
+const persistLevelOneOnboarded = () => {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
+    }
+  } catch {
+    // Graceful degradation when localStorage is blocked or unavailable
+  }
 };
 
 export default function GamePlayPage({
@@ -73,6 +94,13 @@ export default function GamePlayPage({
 
   const [showDrawer, setShowDrawer] = useState(false);
   const [, setRenderTrigger] = useState(0);
+
+  // First-time Level 1 onboarding state
+  const [hasDismissedOnboarding, setHasDismissedOnboarding] = useState(getIsLevelOneOnboarded);
+  const handleDismissOnboarding = useCallback(() => {
+    persistLevelOneOnboarded();
+    setHasDismissedOnboarding(true);
+  }, []);
 
   // Rewarded Ad Economy State
   const [activeAdPlacement, setActiveAdPlacement] = useState(null);
@@ -878,6 +906,12 @@ export default function GamePlayPage({
       const result = currentEngine.move(directionKey);
       if (!result.moved) return;
 
+      // Automatically dismiss Level 1 onboarding on first successful move
+      if (levelNumber === 1 && !hasDismissedOnboarding) {
+        persistLevelOneOnboarded();
+        setHasDismissedOnboarding(true);
+      }
+
       // Visual Action Feedback & Audio Dispatch
       if (result.isGoldenApple) {
         audioManager.playAppleCollect('golden');
@@ -926,7 +960,13 @@ export default function GamePlayPage({
         queueCheckpoint(currentEngine.getCheckpointState());
       }
     },
-    [handleCompleteSession, handleFailSession, queueCheckpoint]
+    [
+      handleCompleteSession,
+      handleFailSession,
+      queueCheckpoint,
+      levelNumber,
+      hasDismissedOnboarding,
+    ]
   );
 
   const handleBuyItem = async (itemType) => {
@@ -1576,6 +1616,10 @@ export default function GamePlayPage({
           {engine.getObjectiveDescription()}
         </div>
       </div>
+
+      {levelNumber === 1 && !hasDismissedOnboarding && engine && engine.movesCount === 0 && (
+        <LevelOneOnboardingBanner onDismiss={handleDismissOnboarding} />
+      )}
 
       <div className="game-board-area">
         <GameCanvas engine={engine} onMove={handleMove} onCellClick={() => {}} />
