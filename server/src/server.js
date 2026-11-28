@@ -7,19 +7,22 @@ import fs from 'node:fs';
 import path from 'node:path';
 import dotenv from 'dotenv';
 
-// Explicit environment loading: if ENV_FILE is set or NODE_ENV === 'staging', load explicit staging config
-const explicitEnv = process.env.ENV_FILE || (process.env.NODE_ENV === 'staging' ? '.env.staging' : null);
+// Explicit environment loading: if ENV_FILE is set or AWA_ENVIRONMENT === 'staging' or NODE_ENV === 'staging', load explicit staging config
+const isStagingEnv = process.env.AWA_ENVIRONMENT === 'staging' || process.env.NODE_ENV === 'staging';
+const explicitEnv = process.env.ENV_FILE || (isStagingEnv ? '.env.staging' : null);
 if (explicitEnv) {
   const envPath = path.resolve(process.cwd(), explicitEnv);
   if (fs.existsSync(envPath)) {
-    dotenv.config({ path: envPath, override: true });
+    dotenv.config({ path: envPath, override: false });
     console.log(`[CONFIG] Loaded explicit environment from: ${explicitEnv}`);
-  } else {
+  } else if (process.env.ENV_FILE) {
     console.error(`[CONFIG] Refusing to start: Explicit environment file not found: ${envPath}`);
     process.exit(1);
+  } else {
+    dotenv.config({ override: false });
   }
 } else {
-  dotenv.config();
+  dotenv.config({ override: false });
 }
 
 import app from './app.js';

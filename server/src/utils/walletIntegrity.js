@@ -12,6 +12,8 @@
 import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import { TRANSACTION_TYPES, TRANSACTION_DIRECTIONS } from '../models/WalletTransaction.js';
+import { isStagingTier } from './environmentTier.js';
+import { validateStagingSecret } from './secretValidation.js';
 
 export const FINGERPRINT_VERSION = 1;
 export const MAX_UNSETTLED_OPERATIONS = 100;
@@ -35,6 +37,14 @@ export function getIntegritySecret(keyVersion = DEFAULT_KEY_VERSION) {
 
   if (keyVersion === 'v1_prev' && previousSecret) {
     return previousSecret;
+  }
+
+  if (isStagingTier()) {
+    const check = validateStagingSecret('WALLET_INTEGRITY_SECRET', primarySecret, 32);
+    if (!check.valid) {
+      throw new Error(`CRITICAL CONFIGURATION ERROR: ${check.error}`);
+    }
+    return primarySecret;
   }
 
   if (isProd) {

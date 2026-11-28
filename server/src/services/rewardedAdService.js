@@ -7,6 +7,9 @@ import PlayerProgress from '../models/PlayerProgress.js';
 import EconomyConfig from '../models/EconomyConfig.js';
 import walletService from './walletService.js';
 import adProviderService from './adProviderService.js';
+import { getEnvironmentTier } from '../utils/environmentTier.js';
+import { validateStagingMockSecret } from '../utils/secretValidation.js';
+import { getTargetDatabaseName } from '../config/database.js';
 
 const OPPORTUNITY_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const GRANT_LEASE_TIMEOUT_MS = 30 * 1000; // 30 seconds
@@ -36,28 +39,69 @@ export const rewardedAdService = {
 
   /**
    * Authoritative check: are rewarded ads operational and supported in this environment?
-   * - In production: rewarded ads are UNAVAILABLE unless a real supported web provider
-   *   is configured and integrated. (AdMob is mobile native only; mock provider is prohibited).
-   * - In non-production (development, test): mock provider is permitted.
+   * - In production: rewarded ads are strictly UNAVAILABLE unless a real supported commercial web provider
+   *   is configured and integrated. (Mock provider is prohibited).
+   * - In staging: mock provider is permitted ONLY when explicitly authorized via AWA_ENVIRONMENT='staging',
+   *   ENABLE_MOCK_ADS_IN_STAGING='true', verified database 'apple_worm_staging', and a valid staging secret.
+   * - In development/test: mock provider is permitted for local development and test runner suites.
    */
   isAdAvailable() {
-    if (process.env.NODE_ENV === 'production') {
-      // Production requires an integrated, supported real web ad provider.
-      // Currently no real web provider is integrated in this web client.
+    const tier = getEnvironmentTier();
+
+    // 1. Production Tier: Strictly fail-closed without real commercial provider
+    if (tier === 'production') {
       return false;
     }
-    // Development and test environments permit the mock provider.
-    return true;
+
+    // 2. Staging Tier: Authorized ONLY when all staging isolation requirements are satisfied
+    if (tier === 'staging') {
+      // Must explicitly enable mock ads via flag
+      if (process.env.ENABLE_MOCK_ADS_IN_STAGING !== 'true') {
+        return false;
+      }
+
+      // Target database must strictly be 'apple_worm_staging'
+      const dbName = getTargetDatabaseName();
+      if (!dbName || dbName.trim().toLowerCase() !== 'apple_worm_staging') {
+        return false;
+      }
+
+      // Staging mock secret must be configured and pass strength validation
+      const secretCheck = validateStagingMockSecret(process.env.MOCK_PROVIDER_SECRET);
+      if (!secretCheck.valid) {
+        return false;
+      }
+
+      return true;
+    }
+
+    // 3. Development and Test Tiers: Preserve existing non-production test runner and local dev behavior
+    if (tier === 'development' || tier === 'test') {
+      return true;
+    }
+
+    // Any other or unknown tier fails closed
+    return false;
   },
 
   getAdAvailability() {
     const available = this.isAdAvailable();
+    const tier = getEnvironmentTier();
+    let reason = '';
+    if (available) {
+      reason = tier === 'staging'
+        ? 'Mock provider enabled for authorized staging environment.'
+        : 'Mock provider enabled for non-production environment.';
+    } else {
+      reason = tier === 'production'
+        ? 'Rewarded ads are unavailable in production until a supported web provider is integrated.'
+        : 'Rewarded ads are currently unavailable in this environment.';
+    }
+
     return {
       available,
       provider: available ? 'MOCK' : null,
-      reason: available
-        ? 'Mock provider enabled for non-production environment.'
-        : 'Rewarded ads are unavailable in production until a supported web provider is integrated.',
+      reason,
     };
   },
 
@@ -153,7 +197,7 @@ export const rewardedAdService = {
       boosterType: rewardType === 'BOOSTER' ? boosterType : null,
       status: 'REQUESTED',
       customDataNonce,
-      provider: process.env.NODE_ENV === 'production' ? 'ADMOB' : 'MOCK',
+      provider: getEnvironmentTier() === 'production' ? 'ADMOB' : 'MOCK',
       expiresAt,
     });
 
@@ -822,7 +866,8 @@ export const rewardedAdService = {
       };
     }
 
-    const mockSecret = process.env.MOCK_PROVIDER_SECRET || 'test_mock_ssv_secret_dev';
+    const tier = getEnvironmentTier();
+    const mockSecret = process.env.MOCK_PROVIDER_SECRET || (tier === 'staging' ? '' : 'test_mock_ssv_secret_dev');
     const customData = `${opportunity._id}:${opportunity.customDataNonce}`;
     const providerTransactionId = `sim_tx_${opportunity._id}_${Date.now()}`;
 

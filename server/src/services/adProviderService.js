@@ -1,5 +1,8 @@
 import crypto from 'node:crypto';
 import https from 'node:https';
+import { getEnvironmentTier } from '../utils/environmentTier.js';
+import { validateStagingMockSecret } from '../utils/secretValidation.js';
+import { getTargetDatabaseName } from '../config/database.js';
 
 let publicKeysCache = null;
 let keysFetchedAt = 0;
@@ -131,34 +134,88 @@ export const adProviderService = {
   },
 
   /**
-   * Verify mock provider callbacks in non-production environments. Fails closed in production.
+   * Verify mock provider callbacks in authorized environments. Fails closed in production.
    */
   verifyMockSSV(headers, body) {
-    if (process.env.NODE_ENV === 'production') {
+    const tier = getEnvironmentTier();
+
+    // 1. Production tier: strictly disabled
+    if (tier === 'production') {
       return {
         valid: false,
         error: 'Mock provider disabled in production.',
       };
     }
 
-    const mockSecret = process.env.MOCK_PROVIDER_SECRET || 'test_mock_ssv_secret_dev';
-    const clientSecret = headers['x-mock-provider-secret'];
+    // 2. Staging tier: authorized only if all staging isolation conditions are met
+    if (tier === 'staging') {
+      if (process.env.ENABLE_MOCK_ADS_IN_STAGING !== 'true') {
+        return {
+          valid: false,
+          error: 'Mock provider disabled in staging (ENABLE_MOCK_ADS_IN_STAGING is not true).',
+        };
+      }
 
-    if (!clientSecret || clientSecret !== mockSecret) {
-      return {
-        valid: false,
-        error: 'Invalid or missing X-Mock-Provider-Secret header.',
-      };
+      const dbName = getTargetDatabaseName();
+      if (!dbName || dbName.trim().toLowerCase() !== 'apple_worm_staging') {
+        return {
+          valid: false,
+          error: 'Mock provider rejected: staging database target is invalid.',
+        };
+      }
+
+      const secretCheck = validateStagingMockSecret(process.env.MOCK_PROVIDER_SECRET);
+      if (!secretCheck.valid) {
+        return {
+          valid: false,
+          error: `Mock provider configuration error: ${secretCheck.error}`,
+        };
+      }
+
+      const clientSecret = headers['x-mock-provider-secret'];
+      if (!clientSecret || clientSecret !== process.env.MOCK_PROVIDER_SECRET) {
+        return {
+          valid: false,
+          error: 'Invalid or missing X-Mock-Provider-Secret header.',
+        };
+      }
+
+      if (!body || !body.custom_data) {
+        return {
+          valid: false,
+          error: 'Missing custom_data in mock payload.',
+        };
+      }
+
+      return { valid: true };
     }
 
-    if (!body || !body.custom_data) {
-      return {
-        valid: false,
-        error: 'Missing custom_data in mock payload.',
-      };
+    // 3. Development and Test tiers: Preserve existing non-production test runner and local dev behavior
+    if (tier === 'development' || tier === 'test') {
+      const mockSecret = process.env.MOCK_PROVIDER_SECRET || 'test_mock_ssv_secret_dev';
+      const clientSecret = headers['x-mock-provider-secret'];
+
+      if (!clientSecret || clientSecret !== mockSecret) {
+        return {
+          valid: false,
+          error: 'Invalid or missing X-Mock-Provider-Secret header.',
+        };
+      }
+
+      if (!body || !body.custom_data) {
+        return {
+          valid: false,
+          error: 'Missing custom_data in mock payload.',
+        };
+      }
+
+      return { valid: true };
     }
 
-    return { valid: true };
+    return {
+      valid: false,
+      error: 'Mock provider disabled in this environment tier.',
+    };
   },
 };
 

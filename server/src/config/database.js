@@ -1,4 +1,7 @@
 import mongoose from "mongoose";
+import { parseMongoUri } from "../utils/validateMigrationTarget.js";
+import { getEnvironmentTier } from "../utils/environmentTier.js";
+import { validateAllStagingSecrets } from "../utils/secretValidation.js";
 
 /**
  * Cached connection promise across serverless invocations.
@@ -43,6 +46,18 @@ export const getDatabaseStatus = () => {
     readyState,
     state: DB_STATES[readyState] || 'unknown',
   };
+};
+
+/**
+ * Safely extracts the canonical target database name from MONGODB_URI without establishing a connection.
+ * @param {string} [explicitUri]
+ * @returns {string | null}
+ */
+export const getTargetDatabaseName = (explicitUri) => {
+  const uri = explicitUri || process.env.MONGODB_URI;
+  if (!uri || typeof uri !== 'string') return null;
+  const parsed = parseMongoUri(uri);
+  return parsed.valid ? parsed.dbName : null;
 };
 
 /**
@@ -109,13 +124,34 @@ export const connectDB = async (options = {}) => {
         throw new Error('MONGODB_URI is not defined.');
       }
 
-      // Safety gate: If running in staging, strictly fail closed against production
-      if (process.env.NODE_ENV === 'staging') {
-        if (!mongoUri.includes('/apple_worm_staging')) {
+      // Safety gate: Validate MongoDB URI and enforce tier-specific database target rules
+      const parsed = parseMongoUri(mongoUri);
+      if (!parsed.valid) {
+        throw new Error(`SAFETY REFUSAL: Invalid MongoDB connection string: ${parsed.error}`);
+      }
+
+      const actualDbName = (parsed.dbName || '').trim().toLowerCase();
+      const envTier = getEnvironmentTier();
+      const isStaging = envTier === 'staging' || process.env.NODE_ENV === 'staging';
+
+      if (isStaging) {
+        if (!actualDbName || actualDbName !== 'apple_worm_staging') {
           throw new Error('SAFETY REFUSAL: NODE_ENV is staging, but target database in MONGODB_URI is not "apple_worm_staging"!');
         }
-        if (mongoUri.includes('apple_worm_adventure')) {
+        if (actualDbName === 'apple_worm_adventure' || actualDbName.includes('prod')) {
           throw new Error('SAFETY REFUSAL: Production database detected while running in staging mode!');
+        }
+        if (envTier === 'staging') {
+          const secretsCheck = validateAllStagingSecrets();
+          if (!secretsCheck.valid) {
+            throw new Error(`SAFETY REFUSAL: Staging configuration error: ${secretsCheck.error}`);
+          }
+        }
+      }
+
+      if (envTier === 'production') {
+        if (actualDbName === 'apple_worm_staging' || actualDbName.endsWith('_test')) {
+          throw new Error(`SAFETY REFUSAL: Production environment cannot target non-production database "${parsed.dbName}"!`);
         }
       }
 

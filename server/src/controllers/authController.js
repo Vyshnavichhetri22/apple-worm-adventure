@@ -1,6 +1,8 @@
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import User from '../models/User.js';
+import { isStagingTier } from '../utils/environmentTier.js';
+import { validateStagingSecret } from '../utils/secretValidation.js';
 
 /**
  * Internal Helper: Validate that JWT_SECRET is available.
@@ -11,6 +13,13 @@ const getValidatedJwtSecret = () => {
   if (!secret) {
     console.error('CRITICAL CONFIGURATION ERROR: JWT_SECRET is not set in environment variables.');
     return null;
+  }
+  if (isStagingTier()) {
+    const check = validateStagingSecret('JWT_SECRET', secret, 32);
+    if (!check.valid) {
+      console.error(`CRITICAL CONFIGURATION ERROR: ${check.error}`);
+      return null;
+    }
   }
   return secret;
 };

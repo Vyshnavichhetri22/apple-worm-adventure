@@ -1,5 +1,7 @@
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
+import { isStagingTier } from '../utils/environmentTier.js';
+import { validateStagingSecret } from '../utils/secretValidation.js';
 
 // Whitelist of valid roles recognized by the system
 const VALID_ROLES = ['player', 'admin'];
@@ -18,6 +20,17 @@ export const protect = async (req, res, next) => {
         success: false,
         message: 'Authentication service misconfigured. Please contact support.',
       });
+    }
+
+    if (isStagingTier()) {
+      const check = validateStagingSecret('JWT_SECRET', secret, 32);
+      if (!check.valid) {
+        console.error(`CRITICAL CONFIGURATION ERROR: ${check.error}`);
+        return res.status(500).json({
+          success: false,
+          message: 'Authentication service misconfigured. Please contact support.',
+        });
+      }
     }
 
     // 2. Read and validate Authorization header format
