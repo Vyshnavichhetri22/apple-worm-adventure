@@ -19,7 +19,7 @@ export function RewardCenterPage({ onNavigate }) {
   const [feedbackNotice, setFeedbackNotice] = useState(null);
   const [adsAvailable, setAdsAvailable] = useState(false);
 
-  const { balance } = useWallet();
+  const { balance, refreshWallet } = useWallet();
 
   const loadRewardCenterData = async () => {
     try {
@@ -63,6 +63,16 @@ export function RewardCenterPage({ onNavigate }) {
   const handleRewardGranted = (grantResult) => {
     setFeedbackNotice('🎉 Reward verified! Coins credited to your wallet.');
     loadRewardCenterData();
+
+    // Ensure authoritative wallet balance is refreshed if not already updated by modal
+    const grant = grantResult?.grantDetails || grantResult?.data?.grantDetails;
+    const hasImmediateBalance = grant?.walletBalance !== undefined || grant?.balanceAfter !== undefined;
+    if (!hasImmediateBalance && typeof refreshWallet === 'function') {
+      refreshWallet().catch((err) => {
+        console.warn('Background wallet sync notice after reward grant:', err?.message);
+      });
+    }
+
     setTimeout(() => setFeedbackNotice(null), 5000);
   };
 

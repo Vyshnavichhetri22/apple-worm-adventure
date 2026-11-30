@@ -155,10 +155,10 @@ export function RewardedAdModal({
       setPhase('CLAIMED');
 
       // If coins were granted, refresh local wallet context
-      if (res?.data?.grantDetails?.walletBalance !== undefined) {
-        updateBalance(res.data.grantDetails.walletBalance);
-      } else if (res?.data?.grantDetails?.balanceAfter !== undefined) {
-        updateBalance(res.data.grantDetails.balanceAfter);
+      const grantDetails = res?.grantDetails || res?.data?.grantDetails;
+      const newBalance = grantDetails?.walletBalance ?? grantDetails?.balanceAfter;
+      if (newBalance !== null && newBalance !== undefined && Number.isFinite(Number(newBalance))) {
+        updateBalance(Number(newBalance));
       }
 
       // Notify parent component
