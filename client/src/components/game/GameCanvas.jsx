@@ -1,4 +1,5 @@
-import React, { useRef, useEffect } from 'react';
+import { useRef, useEffect } from 'react';
+import PropTypes from 'prop-types';
 
 /**
  * Traces an organic 2-lobe indented apple silhouette path with top stem notch and bottom indent.
@@ -81,11 +82,704 @@ function getParticleColors(type) {
 }
 
 /**
+ * Draws Pip's cute signature apple-leaf sprout antenna emerging from the crown of the head.
+ * Includes natural subtle wind sway animation and playful spring excitement dynamics.
+ */
+function drawPipSprout(ctx, R, timeSec = 0, excitement = 0) {
+  ctx.save();
+  // Excitement dynamically amplifies both frequency and amplitude for joyful springiness
+  const freq = 3.5 + excitement * 6;
+  const amp = 0.08 + excitement * 0.14;
+  const sway = Math.sin(timeSec * freq) * amp;
+
+  // Stem origin on head crown (tucked safely inside the head contour)
+  const stemBaseX = -R * 0.15;
+  const stemBaseY = -R * 0.12;
+  const stemMidX = -R * 0.38 + sway * R * 0.5;
+  const stemMidY = -R * 0.65;
+  const stemTipX = -R * 0.5 + sway * R * 1.0;
+  const stemTipY = -R * 1.12;
+
+  // 1. Curved Woody Stem
+  ctx.strokeStyle = '#78350f';
+  ctx.lineWidth = Math.max(1.8, R * 0.12);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(stemBaseX, stemBaseY);
+  ctx.quadraticCurveTo(stemMidX, stemMidY, stemTipX, stemTipY);
+  ctx.stroke();
+
+  // Stem light highlight
+  ctx.strokeStyle = '#b45309';
+  ctx.lineWidth = Math.max(0.8, R * 0.05);
+  ctx.beginPath();
+  ctx.moveTo(stemBaseX, stemBaseY);
+  ctx.quadraticCurveTo(stemMidX, stemMidY, stemTipX, stemTipY);
+  ctx.stroke();
+
+  // 2. Leaf branching from stem tip
+  const leafTipX = stemTipX + R * 0.42 + sway * R * 0.4;
+  const leafTipY = stemTipY - R * 0.35;
+  const leafWidth = R * 0.22;
+
+  // Leaf gradient
+  const leafGrad = ctx.createLinearGradient(stemTipX, stemTipY, leafTipX, leafTipY);
+  leafGrad.addColorStop(0, '#65a30d');
+  leafGrad.addColorStop(0.5, '#84cc16');
+  leafGrad.addColorStop(1, '#bef264');
+
+  ctx.fillStyle = leafGrad;
+  ctx.beginPath();
+  ctx.moveTo(stemTipX, stemTipY);
+  ctx.quadraticCurveTo(
+    (stemTipX + leafTipX) / 2 + leafWidth,
+    (stemTipY + leafTipY) / 2 - leafWidth * 0.8,
+    leafTipX,
+    leafTipY
+  );
+  ctx.quadraticCurveTo(
+    (stemTipX + leafTipX) / 2 - leafWidth * 0.8,
+    (stemTipY + leafTipY) / 2 + leafWidth,
+    stemTipX,
+    stemTipY
+  );
+  ctx.closePath();
+  ctx.fill();
+
+  // Delicate leaf central vein
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.lineWidth = Math.max(0.8, R * 0.04);
+  ctx.beginPath();
+  ctx.moveTo(stemTipX, stemTipY);
+  ctx.lineTo(leafTipX, leafTipY);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+/**
+ * Draws Pip's expressive cartoon face: large lively eyes with specular catchlights,
+ * soft blush cheeks, natural blinking, happy apple chewing, and context-aware reactions.
+ */
+function drawPipFace(ctx, R, status, faceState = {}) {
+  const isWon = status === 'WON';
+  const isFailed = status === 'FAILED';
+  const {
+    blinkProgress = 0,
+    eatActive = false,
+    eatProgress = 0,
+    appleType = 'normal',
+    timeSec = 0,
+  } = faceState;
+
+  // 1. Blush Cheeks
+  const blushX = R * 0.12;
+  const blushY = R * 0.58;
+  let blushRx = R * 0.22;
+  let blushRy = R * 0.15;
+  let blushColor = 'rgba(244, 114, 182, 0.55)';
+
+  if (!isFailed) {
+    if (eatActive) {
+      if (appleType === 'mega') {
+        // Puffed cheeks for Mega Apple
+        blushRx = R * 0.32;
+        blushRy = R * 0.22;
+        blushColor = 'rgba(244, 114, 182, 0.8)';
+      } else {
+        // Rosy chewing glow
+        blushColor = 'rgba(244, 114, 182, 0.72)';
+        const chewBob = Math.sin(eatProgress * Math.PI * 4) * (R * 0.03);
+        blushRx += chewBob;
+      }
+    }
+  }
+
+  ctx.fillStyle = blushColor;
+  ctx.beginPath();
+  ctx.ellipse(blushX, -blushY, blushRx, blushRy, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(blushX, blushY, blushRx, blushRy, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 2. Eyes
+  const eyeX = R * 0.32;
+  const eyeY = R * 0.36;
+  const eyeR = R * 0.27;
+
+  if (isWon) {
+    // Joyful crescent eyes: ^_^
+    ctx.strokeStyle = '#052e16';
+    ctx.lineWidth = Math.max(2, R * 0.12);
+    ctx.lineCap = 'round';
+
+    [-eyeY, eyeY].forEach((y) => {
+      ctx.beginPath();
+      ctx.arc(eyeX, y + eyeR * 0.1, eyeR * 0.75, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+    });
+
+    // Celebration Sparkle Stars near eye corners
+    const spSize = Math.max(0, Math.sin(timeSec * 5)) * (R * 0.16);
+    drawSparkle(ctx, eyeX + eyeR * 0.85, -eyeY - eyeR * 0.45, spSize, timeSec * 2);
+    drawSparkle(ctx, eyeX + eyeR * 0.85, eyeY + eyeR * 0.45, spSize, -timeSec * 2);
+
+    // Happy open mouth with pink tongue
+    ctx.fillStyle = '#052e16';
+    ctx.beginPath();
+    ctx.arc(R * 0.62, 0, R * 0.26, -Math.PI * 0.4, Math.PI * 0.4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Rosy pink tongue inside mouth
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(R * 0.62, 0, R * 0.26, -Math.PI * 0.4, Math.PI * 0.4);
+    ctx.closePath();
+    ctx.clip();
+    ctx.fillStyle = '#f472b6';
+    ctx.beginPath();
+    ctx.arc(R * 0.72, 0, R * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  } else if (isFailed) {
+    // Dazed / defeated cartoon 'X' eyes (strictly preserved)
+    ctx.strokeStyle = '#052e16';
+    ctx.lineWidth = Math.max(2, R * 0.11);
+    ctx.lineCap = 'round';
+
+    const d = eyeR * 0.55;
+    [-eyeY, eyeY].forEach((y) => {
+      ctx.beginPath();
+      ctx.moveTo(eyeX - d, y - d);
+      ctx.lineTo(eyeX + d, y + d);
+      ctx.moveTo(eyeX + d, y - d);
+      ctx.lineTo(eyeX - d, y + d);
+      ctx.stroke();
+    });
+
+    // Wobbly dazed mouth
+    ctx.strokeStyle = '#052e16';
+    ctx.lineWidth = Math.max(1.8, R * 0.1);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(R * 0.52, -R * 0.14);
+    ctx.lineTo(R * 0.64, -R * 0.05);
+    ctx.lineTo(R * 0.54, R * 0.05);
+    ctx.lineTo(R * 0.66, R * 0.14);
+    ctx.stroke();
+  } else {
+    // Normal / Eating / Blinking expressive cartoon eyes
+    const isBlinking = blinkProgress > 0;
+    const eyeScaleY = isBlinking ? Math.max(0.08, 1 - Math.sin(blinkProgress * Math.PI)) : 1.0;
+    const isFullyClosed = isBlinking && eyeScaleY < 0.22;
+
+    const isCuriousMystery = eatActive && appleType === 'mystery' && eatProgress < 0.45;
+    const isSatisfiedCrescent = eatActive && (eatProgress > 0.15 && eatProgress < 0.85) && appleType !== 'mystery';
+
+    if (isFullyClosed) {
+      // Natural blink slit: cute closed arc
+      ctx.strokeStyle = '#052e16';
+      ctx.lineWidth = Math.max(1.8, R * 0.1);
+      ctx.lineCap = 'round';
+      [-eyeY, eyeY].forEach((y) => {
+        ctx.beginPath();
+        ctx.arc(eyeX, y, eyeR * 0.8, -Math.PI * 0.2, Math.PI * 0.2);
+        ctx.stroke();
+      });
+    } else if (isSatisfiedCrescent && !isBlinking) {
+      // Satisfied happy chewing crescents: ^_^
+      ctx.strokeStyle = '#052e16';
+      ctx.lineWidth = Math.max(2, R * 0.11);
+      ctx.lineCap = 'round';
+      [-eyeY, eyeY].forEach((y) => {
+        ctx.beginPath();
+        ctx.arc(eyeX, y + eyeR * 0.08, eyeR * 0.72, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+      });
+    } else {
+      // Normal / Wide / Blinking eyes
+      [-eyeY, eyeY].forEach((y) => {
+        // White sclera
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(eyeX, y, eyeR * 1.05, eyeR * 0.95 * eyeScaleY, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Outer iris outline
+        ctx.strokeStyle = 'rgba(21, 128, 61, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Pupil (looking forward +X)
+        const pupilX = eyeX + (isCuriousMystery ? eyeR * 0.1 : eyeR * 0.3);
+        const pupilY = y + (y > 0 ? -eyeR * 0.05 : eyeR * 0.05);
+        let pupilR = isCuriousMystery ? eyeR * 0.72 : eyeR * 0.56;
+        pupilR *= Math.min(1.0, eyeScaleY * 1.3);
+
+        ctx.fillStyle = '#052e16';
+        ctx.beginPath();
+        ctx.arc(pupilX, pupilY, pupilR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Golden Apple Sparkle or Normal Specular Glint
+        if (eatActive && appleType === 'golden') {
+          // Sparkling golden catchlight
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(pupilX - pupilR * 0.3, pupilY - pupilR * 0.3, pupilR * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+
+          const starS = Math.max(0, Math.sin(timeSec * 6)) * (pupilR * 0.6);
+          drawSparkle(ctx, pupilX - pupilR * 0.2, pupilY - pupilR * 0.2, starS, 0);
+        } else if (eatActive && appleType === 'time') {
+          // Cyan speed gleam
+          ctx.fillStyle = '#67e8f9';
+          ctx.beginPath();
+          ctx.arc(pupilX - pupilR * 0.32, pupilY - pupilR * 0.32, pupilR * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Primary Specular Glint (catchlight)
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(pupilX - pupilR * 0.32, pupilY - pupilR * 0.32, pupilR * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Secondary subtle mini reflection dot
+        if (eyeScaleY > 0.4) {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(pupilX + pupilR * 0.32, pupilY + pupilR * 0.32, pupilR * 0.22, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    }
+
+    // Mouth: Chewing chomping animation vs cute curved smile
+    if (eatActive) {
+      const chewPhase = Math.sin(eatProgress * Math.PI * 4); // 2 chew cycles
+      if (chewPhase > 0.18) {
+        // Open chewing mouth with tongue
+        const openW = R * 0.22 * Math.min(1.0, chewPhase * 1.2);
+        const openH = R * 0.16 * Math.min(1.0, chewPhase * 1.2);
+
+        ctx.fillStyle = '#052e16';
+        ctx.beginPath();
+        ctx.ellipse(R * 0.62, 0, openW, openH, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pink tongue
+        ctx.fillStyle = '#f472b6';
+        ctx.beginPath();
+        ctx.ellipse(R * 0.64, 0, openW * 0.55, openH * 0.55, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Closed chewing smile
+        ctx.strokeStyle = '#052e16';
+        ctx.lineWidth = Math.max(1.8, R * 0.09);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(R * 0.58, -R * 0.14);
+        ctx.quadraticCurveTo(R * 0.7, 0, R * 0.58, R * 0.14);
+        ctx.stroke();
+      }
+    } else {
+      // Normal cute curved smile on snout
+      ctx.strokeStyle = '#052e16';
+      ctx.lineWidth = Math.max(1.8, R * 0.09);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(R * 0.58, -R * 0.16);
+      ctx.quadraticCurveTo(R * 0.72, 0, R * 0.58, R * 0.16);
+      ctx.stroke();
+    }
+  }
+}
+
+/**
+ * Draws Pip's entire head with directional orientation, 3D spherical radial gradient,
+ * specular gloss highlight, sprout antenna, and facial features.
+ * Supports smooth visual head angle, squash/stretch scaling, dynamic faceState, and sprout excitement.
+ */
+function drawPipHead(
+  ctx,
+  cx,
+  cy,
+  headRadius,
+  directionOrAngle,
+  status,
+  timeSec,
+  scaleX = 1,
+  scaleY = 1,
+  faceState = {},
+  excitement = 0
+) {
+  const R = headRadius;
+
+  // Calculate direction rotation angle (supports number in radians or direction string)
+  let headAngle = 0;
+  if (typeof directionOrAngle === 'number') {
+    headAngle = directionOrAngle;
+  } else if (directionOrAngle === 'DOWN') {
+    headAngle = Math.PI / 2;
+  } else if (directionOrAngle === 'LEFT') {
+    headAngle = Math.PI;
+  } else if (directionOrAngle === 'UP') {
+    headAngle = -Math.PI / 2;
+  }
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(headAngle);
+  if (scaleX !== 1 || scaleY !== 1) {
+    ctx.scale(scaleX, scaleY);
+  }
+
+  // Golden Apple Aura Glow (gentle warm shimmer during golden reaction)
+  if (faceState.eatActive && faceState.appleType === 'golden') {
+    ctx.save();
+    ctx.shadowColor = '#f59e0b';
+    ctx.shadowBlur = 14 * (1 - (faceState.eatProgress || 0));
+    ctx.strokeStyle = `rgba(254, 240, 138, ${0.45 * (1 - (faceState.eatProgress || 0))})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(R * 0.06, 0, R * 1.15, R * 1.05, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 1. Apple-Leaf Sprout on Head (drawn from crown underneath head disc)
+  drawPipSprout(ctx, R, timeSec, excitement);
+
+  // 2. Head Body Silhouette with 3D Spherical Radial Gradient
+  const headGrad = ctx.createRadialGradient(
+    -R * 0.2, -R * 0.2, R * 0.1,
+    R * 0.05, 0, R * 1.15
+  );
+  headGrad.addColorStop(0, '#a7f3d0');   // luminous mint gloss highlight
+  headGrad.addColorStop(0.35, '#4ade80'); // vibrant fresh green
+  headGrad.addColorStop(0.7, '#22c55e');  // classic apple worm green
+  headGrad.addColorStop(1, '#15803d');    // rich underside volumetric shadow
+
+  ctx.fillStyle = headGrad;
+  ctx.beginPath();
+  // Slightly chubby forward-extended organic head shape
+  ctx.ellipse(R * 0.06, 0, R * 1.06, R * 0.98, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Subtle volumetric outline
+  ctx.strokeStyle = '#166534';
+  ctx.lineWidth = Math.max(1, R * 0.06);
+  ctx.stroke();
+
+  // 3. Specular Gloss Highlight (upper forehead reflection)
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+  ctx.beginPath();
+  ctx.ellipse(-R * 0.15, -R * 0.32, R * 0.34, R * 0.15, -Math.PI / 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 4. Facial Features (Eyes, Blush, Smile, Blinking, Eating)
+  drawPipFace(ctx, R, status, faceState);
+
+  ctx.restore();
+}
+
+/**
+ * Draws a 3D volumetric worm body segment with alternating vibrant tones,
+ * underbelly shadow, and upper specular gloss highlight.
+ */
+function drawPipBodySegment(ctx, cx, cy, radius, segIndex, isTail) {
+  ctx.save();
+  const isAlt = segIndex % 2 === 0;
+
+  // 1. Underbelly volumetric drop shadow
+  ctx.fillStyle = 'rgba(5, 46, 22, 0.28)';
+  ctx.beginPath();
+  ctx.ellipse(cx + radius * 0.08, cy + radius * 0.22, radius * 0.88, radius * 0.65, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 2. 3D Spherical Radial Gradient
+  const grad = ctx.createRadialGradient(
+    cx - radius * 0.3, cy - radius * 0.3, radius * 0.08,
+    cx, cy, radius * 1.05
+  );
+
+  if (isAlt) {
+    grad.addColorStop(0, '#a7f3d0');   // vibrant light mint
+    grad.addColorStop(0.35, '#4ade80'); // bright lime green
+    grad.addColorStop(0.75, '#22c55e'); // rich apple green
+    grad.addColorStop(1, '#15803d');    // deep shadow green
+  } else {
+    grad.addColorStop(0, '#86efac');   // lime highlight
+    grad.addColorStop(0.35, '#22c55e'); // vibrant green
+    grad.addColorStop(0.75, '#16a34a'); // deep emerald
+    grad.addColorStop(1, '#14532d');    // deep forest green
+  }
+
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Subtle edge stroke for crispness
+  ctx.strokeStyle = isAlt ? '#166534' : '#14532d';
+  ctx.lineWidth = Math.max(0.8, radius * 0.05);
+  ctx.stroke();
+
+  // 3. Specular Gloss Highlight (upper shoulder reflection)
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.beginPath();
+  ctx.ellipse(
+    cx - radius * 0.32,
+    cy - radius * 0.32,
+    radius * 0.28,
+    radius * 0.14,
+    -Math.PI / 4,
+    0,
+    Math.PI * 2
+  );
+  ctx.fill();
+
+  // 4. If Tail: rounded dome tip accent
+  if (isTail) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius * 0.25, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Draws a smooth tangent capsule bridge between two adjacent body segments,
+ * creating an organic, continuous caterpillar/worm silhouette.
+ */
+function drawPipBodyBridge(ctx, x1, y1, r1, x2, y2, r2, segIndex) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 0.5) return;
+
+  const ux = dx / dist;
+  const uy = dy / dist;
+  // Perpendicular normal vector
+  const nx = -uy;
+  const ny = ux;
+
+  // Tangent bridge half-widths (slight inset so the round segment contours remain defined)
+  const w1 = r1 * 0.88;
+  const w2 = r2 * 0.88;
+
+  // 4 corners of the capsule hull
+  const p1a = { x: x1 + nx * w1, y: y1 + ny * w1 };
+  const p2a = { x: x2 + nx * w2, y: y2 + ny * w2 };
+  const p2b = { x: x2 - nx * w2, y: y2 - ny * w2 };
+  const p1b = { x: x1 - nx * w1, y: y1 - ny * w1 };
+
+  // Shading gradient across bridge width (light source from upper-left)
+  const startPt = ny <= 0 ? p1a : p1b;
+  const endPt = ny <= 0 ? p1b : p1a;
+
+  const bridgeGrad = ctx.createLinearGradient(startPt.x, startPt.y, endPt.x, endPt.y);
+  const isAlt = segIndex % 2 === 0;
+  if (isAlt) {
+    bridgeGrad.addColorStop(0, '#86efac');
+    bridgeGrad.addColorStop(0.35, '#4ade80');
+    bridgeGrad.addColorStop(0.75, '#22c55e');
+    bridgeGrad.addColorStop(1, '#15803d');
+  } else {
+    bridgeGrad.addColorStop(0, '#4ade80');
+    bridgeGrad.addColorStop(0.35, '#22c55e');
+    bridgeGrad.addColorStop(0.75, '#16a34a');
+    bridgeGrad.addColorStop(1, '#14532d');
+  }
+
+  ctx.save();
+  ctx.fillStyle = bridgeGrad;
+  ctx.beginPath();
+  ctx.moveTo(p1a.x, p1a.y);
+  ctx.lineTo(p2a.x, p2a.y);
+  ctx.lineTo(p2b.x, p2b.y);
+  ctx.lineTo(p1b.x, p1b.y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * Draws the high-visibility animated Hint Path overlay on the game board.
+ * Traces recommended steps starting from the worm's head position, displaying:
+ * - Pulsing golden/amber tile highlights with smooth rounded borders
+ * - Directional chevrons pointing in the suggested direction of movement
+ * - Numbered step sequence badges (1, 2, 3...)
+ * - Animated connecting dashed guideline along the path
+ * - Ambient golden glow sparkles
+ */
+function drawHintPathOverlay(ctx, cellSize, head, hintMoves, cols, rows, timeSec) {
+  if (!head || !hintMoves || !Array.isArray(hintMoves) || hintMoves.length === 0) return;
+
+  const pathTiles = [];
+  let curX = head.x;
+  let curY = head.y;
+
+  for (let i = 0; i < hintMoves.length; i++) {
+    const dir = hintMoves[i];
+    let dx = 0;
+    let dy = 0;
+    if (dir === 'UP') dy = -1;
+    else if (dir === 'DOWN') dy = 1;
+    else if (dir === 'LEFT') dx = -1;
+    else if (dir === 'RIGHT') dx = 1;
+    else continue;
+
+    curX += dx;
+    curY += dy;
+
+    if (curX < 0 || curX >= cols || curY < 0 || curY >= rows) {
+      break;
+    }
+
+    pathTiles.push({
+      step: i + 1,
+      direction: dir,
+      x: curX,
+      y: curY,
+      pixelX: curX * cellSize + cellSize / 2,
+      pixelY: curY * cellSize + cellSize / 2,
+    });
+  }
+
+  if (pathTiles.length === 0) return;
+
+  ctx.save();
+
+  // 1. Draw glowing connecting dashed guideline between path steps
+  ctx.strokeStyle = '#facc15';
+  ctx.lineWidth = Math.max(2, cellSize * 0.08);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.setLineDash([Math.max(4, cellSize * 0.15), Math.max(3, cellSize * 0.12)]);
+  ctx.lineDashOffset = -timeSec * 25; // Animated forward marching dash
+
+  ctx.beginPath();
+  const startX = head.x * cellSize + cellSize / 2;
+  const startY = head.y * cellSize + cellSize / 2;
+  ctx.moveTo(startX, startY);
+  for (let i = 0; i < pathTiles.length; i++) {
+    ctx.lineTo(pathTiles[i].pixelX, pathTiles[i].pixelY);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 2. Render each hint tile
+  for (let i = 0; i < pathTiles.length; i++) {
+    const tile = pathTiles[i];
+    const tx = tile.x * cellSize;
+    const ty = tile.y * cellSize;
+    const cx = tile.pixelX;
+    const cy = tile.pixelY;
+
+    // Pulsing animation with progressive phase delay per step
+    const pulse = 0.5 + 0.5 * Math.sin(timeSec * 5 + i * 0.9);
+
+    // Tile Glowing Aura & Background Fill
+    ctx.save();
+    ctx.shadowColor = '#f59e0b';
+    ctx.shadowBlur = 10 + pulse * 8;
+
+    // Rounded tile fill
+    ctx.fillStyle = `rgba(245, 158, 11, ${0.22 + pulse * 0.16})`;
+    ctx.strokeStyle = `rgba(254, 240, 138, ${0.7 + pulse * 0.3})`;
+    ctx.lineWidth = Math.max(1.8, cellSize * 0.06);
+
+    const pad = Math.max(2, cellSize * 0.08);
+    const rSize = cellSize - pad * 2;
+    const cornerR = Math.max(4, cellSize * 0.18);
+
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(tx + pad, ty + pad, rSize, rSize, cornerR);
+    } else {
+      ctx.rect(tx + pad, ty + pad, rSize, rSize);
+    }
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Directional chevron pointing in suggested movement direction
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    let chevronAngle = 0;
+    if (tile.direction === 'DOWN') chevronAngle = Math.PI / 2;
+    else if (tile.direction === 'LEFT') chevronAngle = Math.PI;
+    else if (tile.direction === 'UP') chevronAngle = -Math.PI / 2;
+    ctx.rotate(chevronAngle);
+
+    // Chevron bobbing along its pointing vector
+    const chevronBob = Math.sin(timeSec * 6 + i) * (cellSize * 0.08);
+    const chevSize = cellSize * 0.28;
+
+    // Draw solid directional arrow / chevron
+    ctx.beginPath();
+    ctx.moveTo(chevSize * 0.7 + chevronBob, 0);
+    ctx.lineTo(-chevSize * 0.4 + chevronBob, -chevSize * 0.55);
+    ctx.lineTo(-chevSize * 0.15 + chevronBob, 0);
+    ctx.lineTo(-chevSize * 0.4 + chevronBob, chevSize * 0.55);
+    ctx.closePath();
+
+    ctx.fillStyle = '#fef08a';
+    ctx.shadowColor = '#000000';
+    ctx.shadowBlur = 4;
+    ctx.fill();
+
+    ctx.strokeStyle = '#854d0e';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.restore();
+
+    // Step order badge pill (e.g. "1", "2", "3") in top-left corner of tile
+    const badgeR = Math.max(7, cellSize * 0.18);
+    const badgeX = tx + pad + badgeR + 1;
+    const badgeY = ty + pad + badgeR + 1;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(badgeX, badgeY, badgeR, 0, Math.PI * 2);
+    ctx.fillStyle = '#f59e0b';
+    ctx.shadowColor = '#000000';
+    ctx.shadowBlur = 3;
+    ctx.fill();
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `bold ${Math.max(9, Math.round(badgeR * 1.2))}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(tile.step), badgeX, badgeY + 0.5);
+    ctx.restore();
+
+    // Occasional subtle sparkle star
+    if (pulse > 0.75) {
+      drawSparkle(ctx, cx + (cellSize * 0.25), cy - (cellSize * 0.25), cellSize * 0.12, timeSec * 3 + i);
+    }
+  }
+
+  ctx.restore();
+}
+
+/**
  * Responsive HTML5 Canvas renderer for the Apple Worm grid.
  * Features Retina resolution scaling, textured obstacles, expressive worm facial
  * direction, swirling portal animations, organic animated floating apples, and particle bursts.
  */
-export function GameCanvas({ engine, onMove, onCellClick }) {
+export function GameCanvas({ engine, onMove, onCellClick, hintMoves = null, boosterTrigger = 0 }) {
   const canvasRef = useRef(null);
   const animationFrameRef = useRef(null);
   const particlesRef = useRef([]);
@@ -97,12 +791,78 @@ export function GameCanvas({ engine, onMove, onCellClick }) {
   const shakeTimerRef = useRef(0);
   const shakeIntensityRef = useRef(0);
   const victoryTimerRef = useRef(0);
-  const lastTimeRef = useRef(performance.now());
+  const lastTimeRef = useRef(0);
+  const lastCellSizeRef = useRef(32);
+
+  // Hint overlay & Booster animation synchronization refs
+  const hintMovesRef = useRef(hintMoves);
+  useEffect(() => {
+    hintMovesRef.current = hintMoves;
+  }, [hintMoves]);
+  const prevBoosterTriggerRef = useRef(boosterTrigger);
+
+  // Stage 3B: Smooth movement animation refs (tracked in normalized grid coordinates)
+  const visualWormRef = useRef(null);   // Array of { gx, gy }
+  const fromWormRef = useRef(null);     // Array of { gx, gy } (stride starting positions)
+  const targetWormRef = useRef(null);   // Array of { gx, gy } (stride target positions)
+  const animTimerRef = useRef(0);       // Current elapsed time of step animation in ms
+  const animDurationRef = useRef(110);  // Step animation duration in ms (110ms normal, 85ms rapid)
+  const isMovingRef = useRef(false);    // Whether a step tween is active
+  const prevMovesRef = useRef(-1);      // Last observed engine.moves
+  const visualAngleRef = useRef(0);     // Current smoothed head angle in radians
+  const targetAngleRef = useRef(0);     // Target head angle in radians
+  const prevDirectionRef = useRef(null);
+  const prevLevelNumRef = useRef(null);
+
+  // Stage 3C: Pip personality animation refs (idle breathing, blinking, eating reactions, sprout dynamics)
+  const idleTimerRef = useRef(0);
+  const blinkTimerRef = useRef(0);
+  const nextBlinkTimeRef = useRef(3500);
+  const isBlinkingRef = useRef(false);
+  const blinkElapsedRef = useRef(0);
+  const eatReactionRef = useRef({ active: false, timer: 0, duration: 400, type: 'normal' });
+  const sproutExcitementRef = useRef(0);
 
   // Touch & Swipe gesture tracking refs
   const touchStartRef = useRef({ x: 0, y: 0, time: 0 });
   const isSwipingRef = useRef(false);
   const lastSwipeTimeRef = useRef(0);
+
+  // Trigger on-canvas floating booster animation and celebratory golden sparkle particles
+  useEffect(() => {
+    if (boosterTrigger > 0 && boosterTrigger !== prevBoosterTriggerRef.current) {
+      prevBoosterTriggerRef.current = boosterTrigger;
+      const head = engine?.worm?.[0];
+      if (head) {
+        const cellSize = lastCellSizeRef.current || 32;
+        const hx = head.x * cellSize + cellSize / 2;
+        const hy = head.y * cellSize + cellSize / 2;
+        floatingTextsRef.current.push({
+          text: '⚡ +5 MOVES!',
+          x: hx,
+          y: hy,
+          color: '#facc15',
+          age: 0,
+          maxLife: 1300,
+        });
+        for (let i = 0; i < 14; i++) {
+          const angle = (Math.PI * 2 * i) / 14 + (Math.random() - 0.5) * 0.3;
+          const spd = (cellSize * 0.08) * (0.8 + Math.random() * 0.6);
+          particlesRef.current.push({
+            x: hx,
+            y: hy,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd,
+            size: cellSize * 0.09,
+            color: '#facc15',
+            sparkleColor: '#ffffff',
+            maxLife: 520,
+            age: 0,
+          });
+        }
+      }
+    }
+  }, [boosterTrigger, engine]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -121,6 +881,21 @@ export function GameCanvas({ engine, onMove, onCellClick }) {
     shakeTimerRef.current = 0;
     victoryTimerRef.current = 0;
     floatingTextsRef.current = [];
+    visualWormRef.current = null;
+    fromWormRef.current = null;
+    targetWormRef.current = null;
+    isMovingRef.current = false;
+    animTimerRef.current = 0;
+    prevMovesRef.current = -1;
+    prevLevelNumRef.current = null;
+    prevDirectionRef.current = null;
+    idleTimerRef.current = 0;
+    blinkTimerRef.current = 0;
+    nextBlinkTimeRef.current = 3500;
+    isBlinkingRef.current = false;
+    blinkElapsedRef.current = 0;
+    eatReactionRef.current = { active: false, timer: 0, duration: 400, type: 'normal' };
+    sproutExcitementRef.current = 0;
 
     const render = () => {
       const { cols, rows, worm, direction, apples, stones, keys, obstacles, portal, filledPits } = engine;
@@ -142,6 +917,7 @@ export function GameCanvas({ engine, onMove, onCellClick }) {
       const rawCellHeight = Math.floor((maxAvailableHeight - 12) / rows);
       const minCell = cols > 14 ? 18 : 20;
       const cellSize = Math.max(minCell, Math.min(rawCellWidth, rawCellHeight, 46));
+      lastCellSizeRef.current = cellSize;
 
       const dpr = window.devicePixelRatio || 1;
       const displayWidth = cols * cellSize;
@@ -535,6 +1311,15 @@ export function GameCanvas({ engine, onMove, onCellClick }) {
                   age: 0,
                 });
               }
+
+              // 3. Trigger Pip's Stage 3C Apple Collection Personality Reaction
+              eatReactionRef.current = {
+                active: true,
+                timer: 0,
+                duration: 400,
+                type: prev.type || 'normal',
+              };
+              sproutExcitementRef.current = 1.0;
             }
           });
         }
@@ -832,85 +1617,300 @@ export function GameCanvas({ engine, onMove, onCellClick }) {
         }
       });
 
-      // Draw Worm Body (from tail to head for proper layering)
+      // Draw Animated Hint Path Overlay (if active)
+      if (hintMovesRef.current && hintMovesRef.current.length > 0 && worm && worm.length > 0) {
+        drawHintPathOverlay(ctx, cellSize, worm[0], hintMovesRef.current, cols, rows, timeSec);
+      }
+
+      // Draw Pip Worm Character (with Stage 3B smooth movement interpolation, head turning, and squash/stretch)
       const wormLen = worm.length;
-      for (let i = wormLen - 1; i >= 0; i--) {
-        const seg = worm[i];
-        const cx = seg.x * cellSize + cellSize / 2;
-        const cy = seg.y * cellSize + cellSize / 2;
-        const radius = cellSize * 0.42;
+      if (wormLen > 0) {
+        const currentMoves = engine.moves || 0;
+        const currentLevelNum = engine.level?.levelNumber ?? 0;
 
-        let segCx = cx;
-        let segCy = cy;
-        let segRadius = radius;
-
-        // Victory Vortex Suction Animation: segments smoothly spiral and shrink into the portal center
-        if (engine.status === 'WON') {
-          const victoryElapsed = victoryTimerRef.current;
-          // Staggered pull toward portal center: head enters first, tail follows
-          const delay = (wormLen - 1 - i) * 60;
-          const pullProgress = Math.min(1, Math.max(0, (victoryElapsed - delay) / 450));
-          segCx = cx + (portalCx - cx) * pullProgress;
-          segCy = cy + (portalCy - cy) * pullProgress;
-          segRadius = radius * (1 - pullProgress * 0.8);
+        // Resolve target head angle in radians
+        let targetAngle = 0;
+        if (direction === 'DOWN') {
+          targetAngle = Math.PI / 2;
+        } else if (direction === 'LEFT') {
+          targetAngle = Math.PI;
+        } else if (direction === 'UP') {
+          targetAngle = -Math.PI / 2;
         }
 
-        if (i === 0) {
-          // Head Segment
-          ctx.fillStyle = '#22c55e';
-          ctx.beginPath();
-          ctx.arc(segCx, segCy, segRadius, 0, Math.PI * 2);
-          ctx.fill();
+        // 1. Detect state transitions (Initial mount, Level change, Sudden restart/reset, Forward move, Undo)
+        const isFirstRun = visualWormRef.current === null;
+        const isLevelChange = prevLevelNumRef.current !== null && prevLevelNumRef.current !== currentLevelNum;
+        const isSuddenReset = prevMovesRef.current !== -1 && Math.abs(currentMoves - prevMovesRef.current) > 1;
 
-          // Eyes direction offset
-          let eyeDx = 0;
-          let eyeDy = 0;
-          if (direction === 'RIGHT') eyeDx = 4;
-          else if (direction === 'LEFT') eyeDx = -4;
-          else if (direction === 'UP') eyeDy = -4;
-          else if (direction === 'DOWN') eyeDy = 4;
+        if (isFirstRun || isLevelChange || isSuddenReset) {
+          // Snap immediately to current grid coordinates (prevents sliding across board on reset)
+          visualWormRef.current = worm.map((s) => ({ gx: s.x, gy: s.y }));
+          fromWormRef.current = worm.map((s) => ({ gx: s.x, gy: s.y }));
+          targetWormRef.current = worm.map((s) => ({ gx: s.x, gy: s.y }));
+          visualAngleRef.current = targetAngle;
+          targetAngleRef.current = targetAngle;
+          isMovingRef.current = false;
+          animTimerRef.current = 0;
+          prevMovesRef.current = currentMoves;
+          prevDirectionRef.current = direction;
+          prevLevelNumRef.current = currentLevelNum;
 
-          const eyeScale = segRadius / radius;
-
-          // Cute Eyes
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(segCx + (eyeDx - 4) * eyeScale, segCy + (eyeDy - 2) * eyeScale, 4 * eyeScale, 0, Math.PI * 2);
-          ctx.arc(segCx + (eyeDx + 4) * eyeScale, segCy + (eyeDy - 2) * eyeScale, 4 * eyeScale, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Pupils
-          ctx.fillStyle = '#052e16';
-          ctx.beginPath();
-          ctx.arc(segCx + (eyeDx * 1.3 - 4) * eyeScale, segCy + (eyeDy * 1.3 - 2) * eyeScale, 2 * eyeScale, 0, Math.PI * 2);
-          ctx.arc(segCx + (eyeDx * 1.3 + 4) * eyeScale, segCy + (eyeDy * 1.3 - 2) * eyeScale, 2 * eyeScale, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          // Body segments with striped gradient
-          ctx.fillStyle = i % 2 === 0 ? '#4ade80' : '#16a34a';
-          ctx.beginPath();
-          ctx.arc(segCx, segCy, segRadius * 0.95, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Connecting bridge to previous segment
-          const nextSeg = worm[i - 1];
-          let ncx = nextSeg.x * cellSize + cellSize / 2;
-          let ncy = nextSeg.y * cellSize + cellSize / 2;
-          if (engine.status === 'WON') {
-            const victoryElapsed = victoryTimerRef.current;
-            const delay = (wormLen - 1 - (i - 1)) * 60;
-            const pullProgress = Math.min(1, Math.max(0, (victoryElapsed - delay) / 450));
-            ncx = ncx + (portalCx - ncx) * pullProgress;
-            ncy = ncy + (portalCy - ncy) * pullProgress;
+          // Clear any active reactions on reset/level change
+          eatReactionRef.current = { active: false, timer: 0, duration: 400, type: 'normal' };
+          isBlinkingRef.current = false;
+          blinkElapsedRef.current = 0;
+          idleTimerRef.current = 0;
+        } else if (currentMoves === prevMovesRef.current + 1) {
+          // Normal Forward Move:
+          // Re-anchor start from current visual positions (enables seamless rapid inputs with 0ms visual hitching)
+          const currentVisual = visualWormRef.current || [];
+          const newFrom = [];
+          for (let i = 0; i < wormLen; i++) {
+            if (i < currentVisual.length) {
+              newFrom.push({ gx: currentVisual[i].gx, gy: currentVisual[i].gy });
+            } else {
+              // Worm grew (apple collected): new segment smoothly starts from previous tail position
+              const tailAnchor = currentVisual.length > 0
+                ? currentVisual[currentVisual.length - 1]
+                : { gx: worm[i].x, gy: worm[i].y };
+              newFrom.push({ gx: tailAnchor.gx, gy: tailAnchor.gy });
+            }
           }
 
-          ctx.strokeStyle = ctx.fillStyle;
-          ctx.lineWidth = segRadius * 1.8;
-          ctx.beginPath();
-          ctx.moveTo(segCx, segCy);
-          ctx.lineTo(ncx, ncy);
-          ctx.stroke();
+          fromWormRef.current = newFrom;
+          targetWormRef.current = worm.map((s) => ({ gx: s.x, gy: s.y }));
+          targetAngleRef.current = targetAngle;
+
+          // Rapid successive inputs shorten duration to 85ms so animation remains perfectly responsive
+          const isRapidInput = isMovingRef.current && animTimerRef.current < animDurationRef.current * 0.7;
+          animDurationRef.current = isRapidInput ? 85 : 110;
+          animTimerRef.current = 0;
+          isMovingRef.current = true;
+          prevMovesRef.current = currentMoves;
+          prevDirectionRef.current = direction;
+        } else if (currentMoves === prevMovesRef.current - 1) {
+          // Undo Move: smooth single-step reverse to restored snapshot
+          const currentVisual = visualWormRef.current || [];
+          const newFrom = [];
+          for (let i = 0; i < wormLen; i++) {
+            if (i < currentVisual.length) {
+              newFrom.push({ gx: currentVisual[i].gx, gy: currentVisual[i].gy });
+            } else {
+              newFrom.push({ gx: worm[i].x, gy: worm[i].y });
+            }
+          }
+
+          fromWormRef.current = newFrom;
+          targetWormRef.current = worm.map((s) => ({ gx: s.x, gy: s.y }));
+          targetAngleRef.current = targetAngle;
+          animDurationRef.current = 100;
+          animTimerRef.current = 0;
+          isMovingRef.current = true;
+          prevMovesRef.current = currentMoves;
+          prevDirectionRef.current = direction;
+
+          // Clear any active eating/blinking reaction on undo so state remains pure
+          eatReactionRef.current = { active: false, timer: 0, duration: 400, type: 'normal' };
+          isBlinkingRef.current = false;
+          blinkElapsedRef.current = 0;
+          idleTimerRef.current = 0;
+
+          // Spawn Undo floating visual feedback at head
+          const head = worm[0];
+          if (head) {
+            floatingTextsRef.current.push({
+              text: '↩ Undo',
+              x: head.x * cellSize + cellSize / 2,
+              y: head.y * cellSize + cellSize / 2,
+              color: '#c084fc',
+              age: 0,
+              maxLife: 800,
+            });
+          }
+        } else if (direction !== prevDirectionRef.current) {
+          // Static direction change without step
+          targetAngleRef.current = targetAngle;
+          prevDirectionRef.current = direction;
         }
+
+        // 2. Advance movement interpolation timer and calculate quadratic ease-out progress
+        let moveProgress = 1.0;
+        let rawT = 1.0;
+        if (isMovingRef.current) {
+          animTimerRef.current += dt;
+          rawT = Math.min(1.0, animTimerRef.current / animDurationRef.current);
+          // Ease-out quad for crisp responsive start and organic soft deceleration
+          moveProgress = 1 - (1 - rawT) * (1 - rawT);
+          if (rawT >= 1.0) {
+            isMovingRef.current = false;
+          }
+        }
+
+        // Stage 3C: Update Idle & Personality Timers
+        const isStill = !isMovingRef.current && engine.status === 'PLAYING';
+        if (isStill) {
+          idleTimerRef.current += dt;
+          if (!isBlinkingRef.current) {
+            blinkTimerRef.current += dt;
+            if (blinkTimerRef.current >= nextBlinkTimeRef.current) {
+              isBlinkingRef.current = true;
+              blinkElapsedRef.current = 0;
+              blinkTimerRef.current = 0;
+              nextBlinkTimeRef.current = 3200 + Math.random() * 2000;
+            }
+          }
+        } else {
+          idleTimerRef.current = 0;
+          isBlinkingRef.current = false;
+          blinkElapsedRef.current = 0;
+        }
+
+        let currentBlinkProgress = 0;
+        if (isBlinkingRef.current) {
+          blinkElapsedRef.current += dt;
+          currentBlinkProgress = Math.min(1.0, blinkElapsedRef.current / 130);
+          if (blinkElapsedRef.current >= 130) {
+            isBlinkingRef.current = false;
+            blinkElapsedRef.current = 0;
+          }
+        }
+
+        // Update Apple Eating Reaction
+        if (eatReactionRef.current.active) {
+          eatReactionRef.current.timer += dt;
+          if (eatReactionRef.current.timer >= eatReactionRef.current.duration) {
+            eatReactionRef.current.active = false;
+          }
+        }
+
+        // Update Sprout Excitement (spring decay)
+        if (engine.status === 'WON') {
+          sproutExcitementRef.current = 1.0;
+        } else if (isMovingRef.current) {
+          sproutExcitementRef.current = Math.max(sproutExcitementRef.current, 0.45);
+        } else if (sproutExcitementRef.current > 0) {
+          sproutExcitementRef.current = Math.max(0, sproutExcitementRef.current - (dt / 1000) * 2.2);
+        }
+
+        // Check prefers-reduced-motion
+        const prefersReducedMotion = typeof window !== 'undefined' &&
+          window.matchMedia &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        // Idle Breathing & Micro-Bobbing (subtle 0.8px organic breath)
+        let idleBobY = 0;
+        let idleBreath = 0;
+        if (isStill && idleTimerRef.current > 300 && !prefersReducedMotion) {
+          idleBreath = Math.sin(timeSec * 2.8) * 0.022;
+          idleBobY = Math.sin(timeSec * 2.8) * Math.max(0.4, cellSize * 0.022);
+        }
+
+        // 3. Smooth angular slerp for head rotation (shortest arc)
+        let angleDiff = targetAngleRef.current - visualAngleRef.current;
+        while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+        while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+        const angleSpeed = Math.min(1.0, (dt / 1000) * 18); // ~18 rad/s
+        visualAngleRef.current += angleDiff * angleSpeed;
+
+        // 4. Subtle, tasteful squash and stretch along movement vector
+        let headScaleX = 1.0;
+        let headScaleY = 1.0;
+        if (isMovingRef.current && rawT < 1.0) {
+          // Bell curve bounce: peaks at rawT = 0.5 (mid-step)
+          const bounce = Math.sin(rawT * Math.PI);
+          headScaleX = 1.0 + bounce * 0.07; // slight forward stretch
+          headScaleY = 1.0 - bounce * 0.05; // slight lateral compression
+        }
+
+        // 5. Interpolate visual grid coordinates for every segment
+        const fromArr = fromWormRef.current || [];
+        const targetArr = targetWormRef.current || [];
+        const updatedVisual = [];
+
+        for (let i = 0; i < wormLen; i++) {
+          const fromPt = fromArr[i] || (worm[i] ? { gx: worm[i].x, gy: worm[i].y } : { gx: 0, gy: 0 });
+          const targetPt = targetArr[i] || (worm[i] ? { gx: worm[i].x, gy: worm[i].y } : { gx: 0, gy: 0 });
+
+          const curGx = fromPt.gx + (targetPt.gx - fromPt.gx) * moveProgress;
+          const curGy = fromPt.gy + (targetPt.gy - fromPt.gy) * moveProgress;
+
+          updatedVisual.push({ gx: curGx, gy: curGy });
+        }
+        visualWormRef.current = updatedVisual;
+
+        // 6. Convert visual grid coordinates into pixel centers and radii (including Victory Vortex Suction)
+        const baseRadius = cellSize * 0.42;
+        const segData = [];
+
+        for (let i = 0; i < wormLen; i++) {
+          const curPos = updatedVisual[i] || { gx: worm[i].x, gy: worm[i].y };
+          const cx = curPos.gx * cellSize + cellSize / 2;
+          const cy = curPos.gy * cellSize + cellSize / 2;
+
+          let radius = baseRadius;
+          if (i === 0) {
+            radius = baseRadius * 1.15;
+          } else if (i === wormLen - 1 && wormLen > 1) {
+            radius = baseRadius * (wormLen > 2 ? 0.78 : 0.85);
+          }
+
+          let segCx = cx;
+          let segCy = cy;
+          let segRadius = radius;
+
+          // Victory Vortex Suction Animation: segments smoothly spiral and shrink into portal center
+          if (engine.status === 'WON') {
+            const victoryElapsed = victoryTimerRef.current;
+            const delay = (wormLen - 1 - i) * 60;
+            const pullProgress = Math.min(1, Math.max(0, (victoryElapsed - delay) / 450));
+            segCx = cx + (portalCx - cx) * pullProgress;
+            segCy = cy + (portalCy - cy) * pullProgress;
+            segRadius = radius * (1 - pullProgress * 0.8);
+          }
+
+          segData.push({ x: segCx, y: segCy, radius: segRadius });
+        }
+
+        // 7. Draw tangent capsule bridges connecting adjacent segments (rendered underneath discs)
+        for (let i = wormLen - 1; i > 0; i--) {
+          const curr = segData[i];
+          const prev = segData[i - 1];
+          drawPipBodyBridge(ctx, curr.x, curr.y, curr.radius, prev.x, prev.y, prev.radius, i);
+        }
+
+        // 8. Draw body segments from tail to neck (i = wormLen - 1 down to 1)
+        for (let i = wormLen - 1; i > 0; i--) {
+          const seg = segData[i];
+          const isTail = i === wormLen - 1 && wormLen > 1;
+          drawPipBodySegment(ctx, seg.x, seg.y, seg.radius, i, isTail);
+        }
+
+        // 9. Draw Pip's expressive head LAST on top of everything (with smooth visual angle, squash/stretch, personality faceState & sprout excitement)
+        const faceState = {
+          blinkProgress: currentBlinkProgress,
+          eatActive: eatReactionRef.current.active && engine.status === 'PLAYING',
+          eatProgress: eatReactionRef.current.active
+            ? Math.min(1.0, eatReactionRef.current.timer / eatReactionRef.current.duration)
+            : 0,
+          appleType: eatReactionRef.current.type,
+          timeSec,
+        };
+
+        const head = segData[0];
+        drawPipHead(
+          ctx,
+          head.x,
+          head.y + idleBobY,
+          head.radius,
+          visualAngleRef.current,
+          engine.status,
+          timeSec,
+          headScaleX * (1.0 + idleBreath),
+          headScaleY * (1.0 + idleBreath * 0.8),
+          faceState,
+          sproutExcitementRef.current
+        );
       }
 
       // Draw Collection Burst Particles (rendered on top for maximum visual satisfaction)
@@ -1064,5 +2064,13 @@ export function GameCanvas({ engine, onMove, onCellClick }) {
     </div>
   );
 }
+
+GameCanvas.propTypes = {
+  engine: PropTypes.object.isRequired,
+  onMove: PropTypes.func,
+  onCellClick: PropTypes.func,
+  hintMoves: PropTypes.arrayOf(PropTypes.string),
+  boosterTrigger: PropTypes.number,
+};
 
 export default GameCanvas;

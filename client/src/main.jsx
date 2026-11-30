@@ -9,8 +9,8 @@ if (document.title !== gameName) {
   document.title = gameName;
 }
 
-// Progressive Web App service worker registration
-if ('serviceWorker' in navigator && process.env.NODE_ENV !== 'test') {
+// Progressive Web App service worker registration (production only)
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
     navigator.serviceWorker
       .register('/sw.js')

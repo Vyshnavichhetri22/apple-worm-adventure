@@ -1,4 +1,3 @@
-import React from 'react';
 import PropTypes from 'prop-types';
 
 export function GameControls({
@@ -29,6 +28,10 @@ export function GameControls({
   const undoCount = inventory.UNDO || 0;
   const hintCount = inventory.HINT || 0;
   const boosterCount = inventory.BOOSTER || 0;
+
+  const canAffordUndo = undoCount > 0 || walletBalance >= prices.UNDO;
+  const canAffordHint = hintCount > 0 || walletBalance >= prices.HINT;
+  const canAffordBooster = boosterCount > 0 || walletBalance >= prices.BOOSTER;
 
   return (
     <div className="game-controls-container">
@@ -82,51 +85,85 @@ export function GameControls({
       <div className="game-action-bar">
         <button
           type="button"
-          className="btn-game-action btn-action-undo"
+          className={`btn-game-action btn-action-undo ${
+            !canUndo ? 'btn-action-zero-moves' : !canAffordUndo ? 'btn-action-unaffordable' : ''
+          }`}
           onClick={onUndo}
-          disabled={disabled || isUndoLoading || !canUndo || (undoCount === 0 && walletBalance < prices.UNDO)}
-          title="Undo last move (Z)"
+          disabled={disabled || isUndoLoading}
+          title={
+            !canUndo
+              ? 'Undo unavailable at start of level — make a move first'
+              : undoCount > 0
+              ? `Undo last move (${undoCount} left, Hotkey: Z)`
+              : canAffordUndo
+              ? `Buy & Use Undo (🪙${prices.UNDO} Coins, Balance: 🪙${walletBalance})`
+              : `Cannot afford Undo: Requires 🪙${prices.UNDO} Coins (Balance: 🪙${walletBalance})`
+          }
           aria-label="Undo last move"
         >
           <div className="action-btn-main">
             <span className="action-icon">↩</span>
             <span className="action-title">{isUndoLoading ? 'Undoing...' : 'Undo'}</span>
           </div>
-          <span className={`action-cost-badge ${undoCount > 0 ? 'badge-qty' : 'badge-buy'}`}>
+          <span
+            className={`action-cost-badge ${
+              undoCount > 0 ? 'badge-qty' : canAffordUndo ? 'badge-buy' : 'badge-unaffordable'
+            }`}
+          >
             {undoCount > 0 ? `${undoCount} left` : `🪙 ${prices.UNDO}`}
           </span>
         </button>
 
         <button
           type="button"
-          className="btn-game-action btn-action-hint"
+          className={`btn-game-action btn-action-hint ${!canAffordHint ? 'btn-action-unaffordable' : ''}`}
           onClick={onHint}
-          disabled={disabled || isHintLoading || (hintCount === 0 && walletBalance < prices.HINT)}
-          title="Show optimal path hint"
+          disabled={disabled || isHintLoading}
+          title={
+            hintCount > 0
+              ? `Show optimal path hint (${hintCount} left)`
+              : canAffordHint
+              ? `Buy & Show Hint (🪙${prices.HINT} Coins, Balance: 🪙${walletBalance})`
+              : `Cannot afford Hint: Requires 🪙${prices.HINT} Coins (Balance: 🪙${walletBalance})`
+          }
           aria-label="Show hint"
         >
           <div className="action-btn-main">
             <span className="action-icon">💡</span>
             <span className="action-title">{isHintLoading ? 'Loading...' : 'Hint'}</span>
           </div>
-          <span className={`action-cost-badge ${hintCount > 0 ? 'badge-qty' : 'badge-buy'}`}>
+          <span
+            className={`action-cost-badge ${
+              hintCount > 0 ? 'badge-qty' : canAffordHint ? 'badge-buy' : 'badge-unaffordable'
+            }`}
+          >
             {hintCount > 0 ? `${hintCount} left` : `🪙 ${prices.HINT}`}
           </span>
         </button>
 
         <button
           type="button"
-          className="btn-game-action btn-action-booster"
+          className={`btn-game-action btn-action-booster ${!canAffordBooster ? 'btn-action-unaffordable' : ''}`}
           onClick={onBooster}
-          disabled={disabled || isBoosterLoading || (boosterCount === 0 && walletBalance < prices.BOOSTER)}
-          title="Add +5 extra moves"
+          disabled={disabled || isBoosterLoading}
+          title={
+            boosterCount > 0
+              ? `Add +5 extra moves (${boosterCount} left)`
+              : canAffordBooster
+              ? `Buy & Add +5 Moves (🪙${prices.BOOSTER} Coins, Balance: 🪙${walletBalance})`
+              : `Cannot afford Booster: Requires 🪙${prices.BOOSTER} Coins (Balance: 🪙${walletBalance})`
+          }
           aria-label="Add 5 moves"
         >
           <div className="action-btn-main">
             <span className="action-icon">⚡</span>
             <span className="action-title">{isBoosterLoading ? 'Adding...' : '+5 Moves'}</span>
           </div>
-          <span className={`action-cost-badge ${boosterCount > 0 ? 'badge-qty' : 'badge-buy'}`}>
+          <span
+            className={`action-cost-badge ${
+              boosterCount > 0 ? 'badge-qty' : canAffordBooster ? 'badge-buy' : 'badge-unaffordable'
+            }`}
+          >
             {boosterCount > 0 ? `${boosterCount} left` : `🪙 ${prices.BOOSTER}`}
           </span>
         </button>

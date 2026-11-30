@@ -1830,6 +1830,60 @@ button.level-card:focus-visible {
   color: var(--text-muted);
 }
 
+.badge-unaffordable {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+.btn-action-unaffordable {
+  opacity: 0.65;
+  cursor: pointer;
+}
+
+.btn-action-zero-moves {
+  opacity: 0.58;
+  cursor: pointer;
+}
+
+/* Booster HUD Pill & Floating Animation */
+.hud-stat-pill.booster-active-glow {
+  border-color: #f59e0b !important;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.55), inset 0 0 8px rgba(250, 204, 21, 0.35) !important;
+  animation: boosterPulse 0.45s ease-in-out infinite alternate;
+}
+
+@keyframes boosterPulse {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.05);
+  }
+}
+
+.booster-pill-badge {
+  display: inline-block;
+  background: linear-gradient(135deg, #f59e0b, #eab308);
+  color: #1a0f00;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  margin-left: 6px;
+  box-shadow: 0 2px 6px rgba(234, 179, 8, 0.5);
+  animation: boosterBounce 0.4s ease-in-out infinite alternate;
+}
+
+@keyframes boosterBounce {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-2px);
+  }
+}
+
 /* Button Individual Hover Accents */
 .btn-action-undo:hover:not(:disabled) {
   border-color: #f59e0b;

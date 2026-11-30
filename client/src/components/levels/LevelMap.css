@@ -1,0 +1,1014 @@
+/* ==========================================================================
+   Level Selection Adventure Map Styles (Stage 2 Enhanced)
+   ========================================================================== */
+
+/* Main Adventure Map Container */
+.level-map-container {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 4rem;
+  position: relative;
+  width: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   Sticky Topbar & HUD
+   -------------------------------------------------------------------------- */
+.level-map-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  background: rgba(15, 23, 42, 0.94);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-xl, 20px);
+  padding: 1.25rem 1.5rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.1) inset;
+}
+
+.topbar-main-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.topbar-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.topbar-title-group .levels-title {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  margin: 0;
+  background: linear-gradient(135deg, #ffffff 40%, #a7f3d0 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.topbar-title-group .levels-subtitle {
+  color: var(--text-secondary, #94a3b8);
+  font-size: 0.95rem;
+  margin: 0.2rem 0 0;
+}
+
+.back-btn {
+  align-self: flex-start;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.85rem;
+  border-radius: var(--radius-full, 9999px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(30, 41, 59, 0.8);
+  color: #e2e8f0;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.back-btn:hover {
+  background: rgba(51, 65, 85, 0.9);
+  transform: translateX(-2px);
+  color: #ffffff;
+}
+
+/* Controls Panel: World Jumpers & Difficulty Filter */
+.topbar-controls-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 0.85rem;
+}
+
+/* Quick-Jump World Bar */
+.world-quickjump-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.quickjump-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted, #64748b);
+}
+
+.quickjump-chips {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding: 0.2rem 0;
+}
+
+.quickjump-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.world-jump-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-full, 9999px);
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: rgba(30, 41, 59, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.world-jump-chip:hover {
+  background: rgba(51, 65, 85, 0.8);
+  transform: translateY(-1px);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.world-jump-chip.active {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.3), rgba(21, 128, 61, 0.4));
+  border-color: #4ade80;
+  color: #ffffff;
+  box-shadow: 0 0 10px rgba(74, 222, 128, 0.3);
+}
+
+/* --------------------------------------------------------------------------
+   Themed World Section
+   -------------------------------------------------------------------------- */
+.world-section {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 28px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  margin-bottom: 2.5rem;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* Distinct World Themes with Subtle Atmospheric Lighting */
+.world-section.theme-emerald-orchard {
+  background: radial-gradient(ellipse at 50% 0%, rgba(34, 197, 94, 0.18) 0%, rgba(5, 31, 18, 0.96) 65%, #03140b 100%);
+  border-color: rgba(34, 197, 94, 0.25);
+}
+
+.world-section.theme-boulder-canyon {
+  background: radial-gradient(ellipse at 50% 0%, rgba(245, 158, 11, 0.18) 0%, rgba(43, 24, 10, 0.96) 65%, #170d05 100%);
+  border-color: rgba(245, 158, 11, 0.25);
+}
+
+.world-section.theme-bramble-grotto {
+  background: radial-gradient(ellipse at 50% 0%, rgba(168, 85, 247, 0.2) 0%, rgba(30, 14, 46, 0.96) 65%, #0d0414 100%);
+  border-color: rgba(168, 85, 247, 0.25);
+}
+
+.world-section.theme-clockwork-ruins {
+  background: radial-gradient(ellipse at 50% 0%, rgba(20, 184, 166, 0.2) 0%, rgba(10, 34, 36, 0.96) 65%, #031213 100%);
+  border-color: rgba(20, 184, 166, 0.25);
+}
+
+.world-section.theme-cosmic-nexus {
+  background: radial-gradient(ellipse at 50% 0%, rgba(99, 102, 241, 0.24) 0%, rgba(15, 12, 41, 0.96) 65%, #060413 100%);
+  border-color: rgba(99, 102, 241, 0.3);
+}
+
+.world-section.world-completed {
+  border-color: rgba(251, 191, 36, 0.35);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 24px rgba(251, 191, 36, 0.1);
+}
+
+/* World Header Card */
+.world-header-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.5rem 2rem;
+  background: rgba(15, 23, 42, 0.55);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.world-header-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.world-badge-group {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.world-num-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #f8fafc;
+  background: rgba(255, 255, 255, 0.12);
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-sm, 6px);
+}
+
+.world-diff-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-full, 9999px);
+  text-transform: uppercase;
+}
+
+.world-mastered-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-full, 9999px);
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #ffffff;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.4);
+}
+
+.world-title {
+  font-size: 1.6rem;
+  font-weight: 800;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: #ffffff;
+}
+
+.world-desc {
+  font-size: 0.9rem;
+  color: #cbd5e1;
+  margin: 0;
+  max-width: 580px;
+}
+
+.world-stats-pill {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-lg, 12px);
+  padding: 0.5rem 1rem;
+}
+
+.world-stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.world-stat-item .stat-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted, #94a3b8);
+  font-weight: 600;
+}
+
+.world-stat-item .stat-value {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.world-stat-divider {
+  width: 1px;
+  height: 28px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* --------------------------------------------------------------------------
+   Atmospheric Ambient Canvas & Environmental Scenery
+   -------------------------------------------------------------------------- */
+.world-ambient-canvas {
+  position: relative;
+  width: 100%;
+  padding: 2.5rem 1.5rem 3.5rem;
+  min-height: 520px;
+  overflow: hidden;
+}
+
+/* Floating Environmental Scenery Props */
+.world-decorations {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.ambient-prop {
+  position: absolute;
+  font-size: 2.2rem;
+  opacity: 0.28;
+  user-select: none;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+  will-change: transform, opacity;
+}
+
+/* Fixed Scenery Anchor Positions Framing the Margins */
+.scenery-pos-top-left {
+  top: 6%;
+  left: 5%;
+}
+
+.scenery-pos-top-right {
+  top: 12%;
+  right: 5%;
+}
+
+.scenery-pos-mid-left {
+  top: 38%;
+  left: 6%;
+}
+
+.scenery-pos-mid-right {
+  top: 50%;
+  right: 6%;
+}
+
+.scenery-pos-bot-left {
+  top: 72%;
+  left: 5%;
+}
+
+.scenery-pos-bot-right {
+  top: 84%;
+  right: 5%;
+}
+
+/* --------------------------------------------------------------------------
+   Stage 2 GPU-Accelerated Scenery Animations (Transform & Opacity Only)
+   -------------------------------------------------------------------------- */
+@keyframes swaySlow {
+  0% { transform: rotate(-3deg); }
+  100% { transform: rotate(3deg); }
+}
+
+@keyframes swayGentle {
+  0% { transform: rotate(-4deg); }
+  100% { transform: rotate(4deg); }
+}
+
+@keyframes leafFloat1 {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(6px, -10px, 0) rotate(12deg); }
+  100% { transform: translate3d(12px, -4px, 0) rotate(6deg); }
+}
+
+@keyframes leafFloat2 {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(-6px, -8px, 0) rotate(-10deg); }
+  100% { transform: translate3d(-10px, -2px, 0) rotate(-4deg); }
+}
+
+@keyframes pulseSubtle {
+  0%, 100% { transform: scale(1); opacity: 0.28; }
+  50% { transform: scale(1.06); opacity: 0.35; }
+}
+
+@keyframes dustDrift {
+  0% { transform: translate3d(-6px, 0, 0); opacity: 0.2; }
+  50% { transform: translate3d(6px, -4px, 0); opacity: 0.32; }
+  100% { transform: translate3d(-6px, 0, 0); opacity: 0.2; }
+}
+
+@keyframes crystalPulse {
+  0%, 100% { opacity: 0.25; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(1.05); }
+}
+
+@keyframes glowSpore {
+  0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.28; }
+  50% { transform: translate3d(4px, -10px, 0); opacity: 0.42; }
+}
+
+@keyframes sparkFlicker {
+  0%, 100% { opacity: 0.2; transform: scale(0.95); }
+  50% { opacity: 0.4; transform: scale(1.05); }
+}
+
+@keyframes orbFloat {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -10px, 0); }
+}
+
+@keyframes slowRotateCw {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes slowRotateCcw {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
+
+@keyframes keyHover {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -6px, 0) rotate(4deg); }
+}
+
+@keyframes tickPendulum {
+  0% { transform: rotate(-5deg); }
+  100% { transform: rotate(5deg); }
+}
+
+@keyframes starTwinkle {
+  0%, 100% { opacity: 0.2; transform: scale(0.95); }
+  50% { opacity: 0.48; transform: scale(1.08); }
+}
+
+@keyframes galaxyDrift {
+  0% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(-6px, 6px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes cometGlide {
+  0% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(8px, -8px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+/* Assigned Scenery Animation Classes */
+.anim-sway-slow { animation: swaySlow 6s ease-in-out infinite alternate; }
+.anim-sway-gentle { animation: swayGentle 4.5s ease-in-out infinite alternate; }
+.anim-leaf-float-1 { animation: leafFloat1 5.5s ease-in-out infinite alternate; }
+.anim-leaf-float-2 { animation: leafFloat2 6s ease-in-out infinite alternate; }
+.anim-pulse-subtle { animation: pulseSubtle 3.8s ease-in-out infinite; }
+.anim-dust-drift { animation: dustDrift 7s ease-in-out infinite; }
+.anim-crystal-pulse { animation: crystalPulse 4s ease-in-out infinite; }
+.anim-glow-spore { animation: glowSpore 5s ease-in-out infinite; }
+.anim-spark-flicker { animation: sparkFlicker 2.5s ease-in-out infinite; }
+.anim-orb-float { animation: orbFloat 4.2s ease-in-out infinite; }
+.anim-gear-rotate-cw { animation: slowRotateCw 28s linear infinite; }
+.anim-gear-rotate-ccw { animation: slowRotateCcw 22s linear infinite; }
+.anim-key-hover { animation: keyHover 3.5s ease-in-out infinite; }
+.anim-tick-pendulum { animation: tickPendulum 3s ease-in-out infinite alternate; }
+.anim-portal-swirl { animation: slowRotateCw 18s linear infinite; }
+.anim-star-twinkle { animation: starTwinkle 3s ease-in-out infinite; }
+.anim-star-shimmer { animation: starTwinkle 4s ease-in-out infinite; }
+.anim-galaxy-drift { animation: galaxyDrift 8s ease-in-out infinite; }
+.anim-comet-glide { animation: cometGlide 6.5s ease-in-out infinite; }
+.anim-static { transform: none; }
+
+/* --------------------------------------------------------------------------
+   Winding Zigzag Adventure Track
+   -------------------------------------------------------------------------- */
+.world-path-track {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.5rem;
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.path-node-step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Desktop Zigzag Track Offsets */
+.path-node-step.track-pos-center {
+  transform: translateX(0);
+}
+
+.path-node-step.track-pos-right {
+  transform: translateX(110px);
+}
+
+.path-node-step.track-pos-far-right {
+  transform: translateX(190px);
+}
+
+.path-node-step.track-pos-left {
+  transform: translateX(-110px);
+}
+
+.path-node-step.track-pos-far-left {
+  transform: translateX(-190px);
+}
+
+/* --------------------------------------------------------------------------
+   Adventure Path Connecting Trail Polish
+   -------------------------------------------------------------------------- */
+.path-connector-line {
+  position: absolute;
+  top: -2.5rem;
+  width: 5px;
+  height: 2.5rem;
+  border-radius: 3px;
+  z-index: -1;
+  transition: all 0.3s ease;
+}
+
+/* State A: Inactive / Locked Trail */
+.path-connector-line.path-inactive {
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.2) 0px,
+    rgba(255, 255, 255, 0.2) 6px,
+    transparent 6px,
+    transparent 12px
+  );
+}
+
+/* State B: Active Trail Leading to Current Level */
+.path-connector-line.path-active {
+  background: repeating-linear-gradient(
+    180deg,
+    #4ade80 0px,
+    #4ade80 6px,
+    transparent 6px,
+    transparent 12px
+  );
+  box-shadow: 0 0 8px rgba(74, 222, 128, 0.6);
+  animation: pathDashFlow 1.5s linear infinite;
+}
+
+@keyframes pathDashFlow {
+  to {
+    background-position: 0 24px;
+  }
+}
+
+/* State C: Fully Completed Trail */
+.path-connector-line.path-completed {
+  background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
+}
+
+/* --------------------------------------------------------------------------
+   Tactile Circular Level Node Button
+   -------------------------------------------------------------------------- */
+.level-node-wrapper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.level-node-btn {
+  position: relative;
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+  font-family: inherit;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+}
+
+.level-node-btn:focus-visible {
+  outline: 3px solid #60a5fa;
+  outline-offset: 4px;
+}
+
+/* 3D Tactile Push States */
+.level-node-btn:hover:not(:disabled) {
+  transform: translateY(-4px) scale(1.06);
+}
+
+.level-node-btn:active:not(:disabled) {
+  transform: translateY(2px) scale(0.96);
+}
+
+/* Node State 1: Locked */
+.level-node-btn.node-locked {
+  background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+  border: 2px solid #334155;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7), 0 4px 6px rgba(0, 0, 0, 0.3);
+  color: #64748b;
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.level-node-btn.node-locked:hover {
+  transform: none;
+  border-color: #475569;
+}
+
+.node-lock-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.node-lock-icon {
+  font-size: 1.15rem;
+}
+
+.node-lock-number {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+/* Node State 2: Unlocked (Unplayed) */
+.level-node-btn.node-unlocked {
+  background: radial-gradient(circle at 35% 30%, #a3e635 0%, #65a30d 65%, #3f6212 100%);
+  border: 2.5px solid #bef264;
+  box-shadow: 0 6px 0 #2e470d, 0 10px 16px rgba(0, 0, 0, 0.35);
+  color: #ffffff;
+}
+
+.level-node-btn.node-unlocked:active {
+  box-shadow: 0 2px 0 #2e470d, 0 4px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* Node State 3: Completed */
+.level-node-btn.node-completed {
+  background: radial-gradient(circle at 35% 30%, #4ade80 0%, #16a34a 65%, #14532d 100%);
+  border: 2.5px solid #86efac;
+  box-shadow: 0 6px 0 #0f4022, 0 10px 18px rgba(0, 0, 0, 0.4);
+  color: #ffffff;
+}
+
+.level-node-btn.node-completed:active {
+  box-shadow: 0 2px 0 #0f4022, 0 4px 8px rgba(0, 0, 0, 0.4);
+}
+
+/* Node State 4: Current / Active Level (Visual Highlight & Pulsing Breathing Aura) */
+.level-node-btn.node-current {
+  width: 82px;
+  height: 82px;
+  background: radial-gradient(circle at 35% 30%, #38bdf8 0%, #0284c7 65%, #0369a1 100%);
+  border: 3px solid #e0f2fe;
+  box-shadow: 0 7px 0 #075985, 0 0 20px rgba(56, 189, 248, 0.65);
+  color: #ffffff;
+  animation: currentPulseGlow 3s ease-in-out infinite;
+}
+
+.level-node-btn.node-current:active {
+  box-shadow: 0 2px 0 #075985, 0 0 12px rgba(56, 189, 248, 0.75);
+}
+
+@keyframes currentPulseGlow {
+  0%, 100% {
+    box-shadow: 0 7px 0 #075985, 0 0 16px rgba(56, 189, 248, 0.55);
+  }
+  50% {
+    box-shadow: 0 7px 0 #075985, 0 0 30px rgba(56, 189, 248, 0.9);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Milestone Level Node Emphasis (Levels 10, 20, 30, 40, 50)
+   -------------------------------------------------------------------------- */
+.level-node-btn.is-milestone-node {
+  border-color: #fde047;
+}
+
+.milestone-crown-tag {
+  position: absolute;
+  top: -1.7rem;
+  z-index: 12;
+  font-size: 1.15rem;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+  animation: crownBob 2.5s ease-in-out infinite alternate;
+}
+
+@keyframes crownBob {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-3px); }
+}
+
+.milestone-ring-accent {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px dashed rgba(251, 191, 36, 0.55);
+  pointer-events: none;
+  animation: slowRotateCw 32s linear infinite;
+}
+
+/* Node Inner Face & Typography */
+.node-inner-face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+
+.node-number {
+  font-size: 1.5rem;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+/* Gloss Highlight Overlay */
+.node-gloss-highlight {
+  position: absolute;
+  top: 3px;
+  left: 10px;
+  right: 10px;
+  height: 22px;
+  border-radius: 50% 50% 40% 40%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Completed Stars Ribbon with Infrequent Shimmer */
+.node-stars-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  border-radius: var(--radius-full, 9999px);
+  padding: 2px 8px;
+  margin-top: -8px;
+  z-index: 10;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+}
+
+.ribbon-star {
+  font-size: 0.85rem;
+  line-height: 1;
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
+.ribbon-star.earned {
+  color: #fbbf24;
+  text-shadow: 0 0 6px rgba(251, 191, 36, 0.8);
+  animation: starTwinkleShimmer 6s ease-in-out infinite;
+}
+
+.ribbon-star-1.earned { animation-delay: 0s; }
+.ribbon-star-2.earned { animation-delay: 0.35s; }
+.ribbon-star-3.earned { animation-delay: 0.7s; }
+
+@keyframes starTwinkleShimmer {
+  0%, 88%, 100% {
+    transform: scale(1);
+    opacity: 0.95;
+    filter: none;
+  }
+  92% {
+    transform: scale(1.22);
+    opacity: 1;
+    filter: drop-shadow(0 0 6px #fde047);
+  }
+}
+
+.ribbon-star.empty {
+  color: #475569;
+}
+
+/* Current Active Beacon Tag with Mascot Bobbing */
+.current-level-beacon-tag {
+  position: absolute;
+  top: -2.2rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #ffffff;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-full, 9999px);
+  border: 1.5px solid #fef3c7;
+  box-shadow: 0 4px 10px rgba(217, 119, 6, 0.6);
+  z-index: 15;
+  animation: mascotBob 2.2s ease-in-out infinite alternate;
+}
+
+.beacon-mascot {
+  font-size: 1rem;
+}
+
+.beacon-pulse-label {
+  font-size: 0.75rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+}
+
+@keyframes mascotBob {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-4px); }
+}
+
+/* Node Ready Pill for Unlocked levels */
+.node-ready-pill {
+  position: absolute;
+  bottom: -0.6rem;
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #ecfccb;
+  background: #3f6212;
+  border: 1px solid #a3e635;
+  border-radius: var(--radius-full, 9999px);
+  padding: 1px 6px;
+  z-index: 10;
+}
+
+/* --------------------------------------------------------------------------
+   World Transition / Milestone Gate
+   -------------------------------------------------------------------------- */
+.world-transition-gate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1.5rem 2rem;
+  background: rgba(15, 23, 42, 0.7);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  transition: all 0.3s ease;
+}
+
+.gate-arch-line {
+  flex: 1;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.2) 50%, transparent 100%);
+}
+
+.world-transition-gate.gate-unlocked .gate-arch-line {
+  background: linear-gradient(90deg, transparent 0%, rgba(251, 191, 36, 0.5) 50%, transparent 100%);
+}
+
+.gate-milestone-emblem {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: var(--radius-full, 9999px);
+  padding: 0.4rem 1.1rem;
+  transition: all 0.3s ease;
+}
+
+.world-transition-gate.gate-unlocked .gate-milestone-emblem {
+  border-color: rgba(251, 191, 36, 0.4);
+  box-shadow: 0 0 15px rgba(251, 191, 36, 0.25);
+  background: rgba(43, 31, 10, 0.85);
+}
+
+.gate-lock-icon {
+  font-size: 1.15rem;
+}
+
+.gate-text {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #e2e8f0;
+}
+
+/* --------------------------------------------------------------------------
+   Accessibility: Reduced Motion Preference (prefers-reduced-motion)
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .ambient-prop,
+  .current-level-beacon-tag,
+  .milestone-ring-accent,
+  .milestone-crown-tag,
+  .level-node-btn.node-current,
+  .ribbon-star.earned,
+  .path-connector-line.path-active {
+    animation: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Responsive Mobile Adjustments
+   -------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  .level-map-container {
+    padding: 0.75rem 0.75rem 3rem;
+  }
+
+  .level-map-topbar {
+    padding: 1rem 1rem;
+  }
+
+  .topbar-main-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .topbar-title-group .levels-title {
+    font-size: 1.6rem;
+  }
+
+  .world-header-card {
+    padding: 1.25rem 1rem;
+  }
+
+  .world-title {
+    font-size: 1.3rem;
+  }
+
+  .world-stats-pill {
+    width: 100%;
+    justify-content: space-around;
+  }
+
+  /* Compressed zigzag offsets for mobile screens */
+  .path-node-step.track-pos-center {
+    transform: translateX(0);
+  }
+
+  .path-node-step.track-pos-right {
+    transform: translateX(55px);
+  }
+
+  .path-node-step.track-pos-far-right {
+    transform: translateX(95px);
+  }
+
+  .path-node-step.track-pos-left {
+    transform: translateX(-55px);
+  }
+
+  .path-node-step.track-pos-far-left {
+    transform: translateX(-95px);
+  }
+
+  .level-node-btn {
+    width: 64px;
+    height: 64px;
+  }
+
+  .level-node-btn.node-current {
+    width: 72px;
+    height: 72px;
+  }
+
+  .node-number {
+    font-size: 1.3rem;
+  }
+
+  /* Keep scenery props subtle and pushed to screen borders on mobile */
+  .ambient-prop {
+    font-size: 1.5rem;
+    opacity: 0.18;
+  }
+
+  .scenery-pos-top-left,
+  .scenery-pos-mid-left,
+  .scenery-pos-bot-left {
+    left: 2%;
+  }
+
+  .scenery-pos-top-right,
+  .scenery-pos-mid-right,
+  .scenery-pos-bot-right {
+    right: 2%;
+  }
+}

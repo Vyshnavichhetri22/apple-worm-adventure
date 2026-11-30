@@ -57,6 +57,9 @@ export default function GamePlayPage({
   const [engine, setEngine] = useState(null);
   const [sessionStartTime, setSessionStartTime] = useState(Date.now());
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [hintMoves, setHintMoves] = useState(null);
+  const [boosterTrigger, setBoosterTrigger] = useState(0);
+  const [boosterNoticeActive, setBoosterNoticeActive] = useState(false);
 
   const initialStatus = sessionData?.status || sessionData?.session?.status || 'ACTIVE';
   const backendSessionStatusRef = useRef(initialStatus);
@@ -122,6 +125,7 @@ export default function GamePlayPage({
       });
     return () => {
       isMounted = false;
+      audioManager.stopAll();
     };
   }, []);
 
@@ -445,6 +449,8 @@ export default function GamePlayPage({
     setNavigationError(null);
     setModalFeedback(null);
     setActionFeedback(null);
+    setHintMoves(null);
+    setBoosterNoticeActive(false);
 
     terminalOperationRef.current = null;
     isTerminalRef.current = false;
@@ -853,6 +859,7 @@ export default function GamePlayPage({
           updateBalanceRef.current?.(Number(resData.wallet.balance));
         }
         updateBackendStatus('COMPLETED');
+        audioManager.startMusic('victory');
         refreshUserEconomy();
       } else {
         throw new Error(response?.message || 'Server did not return confirmed rewards.');
@@ -912,6 +919,9 @@ export default function GamePlayPage({
         setHasDismissedOnboarding(true);
       }
 
+      // Clear any active hint overlay on move
+      setHintMoves((prev) => (prev ? null : prev));
+
       // Visual Action Feedback & Audio Dispatch
       if (result.isGoldenApple) {
         audioManager.playAppleCollect('golden');
@@ -946,7 +956,10 @@ export default function GamePlayPage({
       setRenderTrigger((prev) => prev + 1);
 
       if (result.status === 'WON') {
-        audioManager.playVictory();
+        audioManager.playPortalEnter();
+        setTimeout(() => {
+          audioManager.playVictory();
+        }, 180);
         // Enqueue the final winning checkpoint immediately
         queueCheckpoint(currentEngine.getCheckpointState());
         // Celebration delay to allow the player to see the portal vortex suction animation
@@ -954,6 +967,7 @@ export default function GamePlayPage({
           handleCompleteSession();
         }, 550);
       } else if (result.status === 'FAILED') {
+        audioManager.stopMusic();
         audioManager.playHazardCollision(result.failureReason);
         handleFailSession(result.failureReason);
       } else {
@@ -1006,7 +1020,6 @@ export default function GamePlayPage({
     const currentId = activeSessionIdRef.current;
     if (
       !currentEngine ||
-      currentEngine.movesCount === 0 ||
       backendSessionStatusRef.current !== 'ACTIVE' ||
       terminalOperationRef.current ||
       isTerminalRef.current ||
@@ -1016,8 +1029,19 @@ export default function GamePlayPage({
       return;
     }
 
+    if (currentEngine.movesCount === 0) {
+      setActionFeedback('↩ Undo is unavailable at the start of the level. Make a move first!');
+      return;
+    }
+
+    if ((inventory.UNDO || 0) <= 0 && walletBalance < ITEM_PRICES.UNDO) {
+      setActionFeedback(`🪙 Cannot afford Undo: Requires ${ITEM_PRICES.UNDO} Coins (Current Balance: ${walletBalance} Coins). Complete levels or collect apples to earn coins!`);
+      return;
+    }
+
     setIsUndoLoading(true);
     setActionFeedback(null);
+    setHintMoves(null);
     try {
       if ((inventory.UNDO || 0) <= 0) {
         const purchased = await handleBuyItem('UNDO');
@@ -1034,15 +1058,17 @@ export default function GamePlayPage({
       const res = await levelService.applyUndo(currentId, undoKey);
       const data = res.data || res;
 
+      if (currentEngine.undoStack && currentEngine.undoStack.length > 0) {
+        currentEngine.undo();
+      }
       if (data && data.restoredCheckpoint) {
         currentEngine.restoreFromCheckpoint(data.restoredCheckpoint);
         confirmedCheckpointMovesRef.current = currentEngine.movesCount;
         checkpointQueueRef.current = [];
-        setRenderTrigger((p) => p + 1);
-        setActionFeedback(`↩ Undo applied! Restored to move ${currentEngine.movesCount}.`);
-      } else {
-        setActionFeedback('↩ Undo applied successfully.');
       }
+      setRenderTrigger((p) => p + 1);
+      audioManager.playUndo();
+      setActionFeedback(`↩ Undo applied! Restored to move ${currentEngine.movesCount}.`);
       await refreshUserEconomy();
     } catch (err) {
       setActionFeedback(`Undo failed: ${err.message}`);
@@ -1066,9 +1092,16 @@ export default function GamePlayPage({
       return;
     }
 
+    if ((inventory.UNDO || 0) <= 0 && walletBalance < ITEM_PRICES.UNDO) {
+      setRecoveryError(`Cannot afford Undo: Requires 🪙${ITEM_PRICES.UNDO} (Balance: 🪙${walletBalance}).`);
+      setActionFeedback(`🪙 Cannot afford Undo: Requires ${ITEM_PRICES.UNDO} Coins (Current Balance: ${walletBalance} Coins).`);
+      return;
+    }
+
     setIsUndoLoading(true);
     setRecoveryError(null);
     setActionFeedback(null);
+    setHintMoves(null);
 
     try {
       if ((inventory.UNDO || 0) <= 0) {
@@ -1128,6 +1161,11 @@ export default function GamePlayPage({
       return;
     }
 
+    if ((inventory.BOOSTER || 0) <= 0 && walletBalance < ITEM_PRICES.BOOSTER) {
+      setActionFeedback(`🪙 Cannot afford Booster: Requires ${ITEM_PRICES.BOOSTER} Coins (Current Balance: ${walletBalance} Coins). Complete levels or collect apples to earn coins!`);
+      return;
+    }
+
     setIsBoosterLoading(true);
     setActionFeedback(null);
     try {
@@ -1146,9 +1184,15 @@ export default function GamePlayPage({
       if (data && data.totalExtraMovesAllowed !== undefined) {
         currentEngine.setExtraMovesAllowed(data.totalExtraMovesAllowed);
         setRenderTrigger((p) => p + 1);
+        setBoosterTrigger((prev) => prev + 1);
+        setBoosterNoticeActive(true);
+        setTimeout(() => setBoosterNoticeActive(false), 2500);
+        audioManager.playBooster();
         const added = data.extraMovesAdded || 5;
-        setActionFeedback(`⚡ Booster applied! +${added} moves added (${currentEngine.movesRemaining} moves remaining).`);
+        setActionFeedback(`⚡ Booster applied! +${added} moves added (${currentEngine.movesRemaining} moves remaining / limit ${currentEngine.effectiveMoveLimit}).`);
       } else {
+        audioManager.playBooster();
+        setBoosterTrigger((prev) => prev + 1);
         setActionFeedback('⚡ Booster applied successfully.');
       }
       await refreshUserEconomy();
@@ -1174,6 +1218,11 @@ export default function GamePlayPage({
       return;
     }
 
+    if ((inventory.HINT || 0) <= 0 && walletBalance < ITEM_PRICES.HINT) {
+      setActionFeedback(`🪙 Cannot afford Hint: Requires ${ITEM_PRICES.HINT} Coins (Current Balance: ${walletBalance} Coins). Earn coins by completing levels!`);
+      return;
+    }
+
     setIsHintLoading(true);
     setActionFeedback(null);
     try {
@@ -1189,11 +1238,16 @@ export default function GamePlayPage({
       const res = await levelService.requestHint(currentId, hintKey);
       const data = res.data || res;
 
-      if (data && data.solutionMoves && Array.isArray(data.solutionMoves)) {
-        const hintMsg = `💡 Hint: Next suggested moves are [${data.solutionMoves.join(', ')}]`;
+      if (data && data.solutionMoves && Array.isArray(data.solutionMoves) && data.solutionMoves.length > 0) {
+        audioManager.playHint();
+        setHintMoves(data.solutionMoves);
+        const movesList = data.solutionMoves.join(' → ');
+        const hintMsg = `💡 Hint: Follow path [${movesList}]`;
         setActionFeedback(hintMsg);
         setModalFeedback(hintMsg);
       } else {
+        audioManager.playHint();
+        setHintMoves(null);
         setActionFeedback('💡 Hint: No solution moves available for current state.');
       }
       await refreshUserEconomy();
@@ -1310,6 +1364,7 @@ export default function GamePlayPage({
       if (currentEngine && details.boosterGranted) {
         currentEngine.applyBoosterEffect(details.boosterGranted);
         setRenderTrigger((r) => r + 1);
+        audioManager.playBooster();
         setActionFeedback(`⚡ Magic Booster activated for this run!`);
         setTimeout(() => setActionFeedback(null), 4000);
       }
@@ -1319,11 +1374,14 @@ export default function GamePlayPage({
   const handleRestart = async () => {
     // 1. Prevent concurrent or conflicting operations
     if (terminalOperationRef.current || isRestarting) return;
+    audioManager.stopMusic();
     terminalOperationRef.current = 'RESTARTING';
     setIsRestarting(true);
     setRestartError(null);
     setRecoveryError(null);
     if (typeof setActionFeedback === 'function') setActionFeedback(null);
+    setHintMoves(null);
+    setBoosterNoticeActive(false);
 
     const oldSessionId = activeSessionIdRef.current;
     let currentStatus = backendSessionStatusRef.current;
@@ -1480,11 +1538,14 @@ export default function GamePlayPage({
         </div>
 
         <div className="hud-center">
-          <div className="hud-stat-pill stat-moves">
+          <div className={`hud-stat-pill stat-moves ${boosterNoticeActive ? 'booster-active-glow' : ''}`}>
             <span className="stat-pill-label">Moves Left</span>
             <span className={`stat-pill-val ${movesLeft <= 5 ? 'danger-text' : ''}`}>
               {movesLeft} / {engine.effectiveMoveLimit}
             </span>
+            {boosterNoticeActive && (
+              <span className="booster-pill-badge" aria-live="polite">+5 MOVES!</span>
+            )}
           </div>
 
           <div className="hud-stat-pill stat-apples" title="Apples Collected / Total Apples">
@@ -1622,7 +1683,13 @@ export default function GamePlayPage({
       )}
 
       <div className="game-board-area">
-        <GameCanvas engine={engine} onMove={handleMove} onCellClick={() => {}} />
+        <GameCanvas
+          engine={engine}
+          onMove={handleMove}
+          onCellClick={() => {}}
+          hintMoves={hintMoves}
+          boosterTrigger={boosterTrigger}
+        />
       </div>
 
       <div className="game-footer-controls">
@@ -1693,6 +1760,8 @@ export default function GamePlayPage({
                   setNavigationError(null);
                   setModalFeedback(null);
     setActionFeedback(null);
+    setHintMoves(null);
+    setBoosterNoticeActive(false);
                   queuedExitDestinationRef.current = null;
                 }}
               >
