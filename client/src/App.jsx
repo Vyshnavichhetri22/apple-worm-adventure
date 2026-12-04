@@ -10,7 +10,7 @@
  * - Milestone 5: Mounts real authoritative VELoop Coin WalletPage when currentScreen === 'WALLET'.
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { WalletProvider } from './context/WalletContext.jsx';
 import Navbar from './components/common/Navbar.jsx';
@@ -26,6 +26,21 @@ import DailyChallengePage from './pages/DailyChallengePage.jsx';
 import dailyChallengeService from './services/dailyChallengeService.js';
 import levelService from './services/levelService.js';
 import { GAME_NAME } from './config/gameConfig.js';
+import {
+  AUTHENTICATED_SCREENS,
+  buildHistoryState,
+  computeGameExitPlan,
+  computePopStateAction,
+  getUrlForAuthMode,
+  getUrlForScreen,
+  goHistoryBack,
+  parseRouteFromHistoryEvent,
+  parseRouteFromLocation,
+  pushHistoryState,
+  replaceHistoryState,
+  resolveAuthenticatedScreen,
+  resolveUnauthenticatedRoute,
+} from './utils/navigationHistory.js';
 import './App.css';
 
 /**
@@ -51,7 +66,7 @@ function PlaceholderScreen({ title, milestone, description, onBack }) {
  * Level Ready Screen - Confirms active backend game session creation.
  * Displays authoritative session ID and level specs.
  */
-function LevelReadyScreen({ sessionData, onStartGame, onBack, onReturnHome }) {
+function LevelReadyScreen({ sessionData, onStartGame, onBack }) {
   if (!sessionData) {
     return (
       <div className="placeholder-wrapper">
@@ -147,16 +162,176 @@ function LevelReadyScreen({ sessionData, onStartGame, onBack, onReturnHome }) {
 }
 
 /**
- * Screen manager controlling current visible view.
+ * Unauthenticated Auth Shell - Synchronizes login/register mode with Browser History API
+ * while guaranteeing protected application routes are never exposed while logged out.
  */
-function GameApp() {
-  const { isAuthenticated, isLoading } = useAuth();
-  const [currentScreen, setCurrentScreen] = useState('HOME');
+function UnauthenticatedShell() {
+  const [authMode, setAuthMode] = useState(
+    () => resolveUnauthenticatedRoute(parseRouteFromLocation(window.location)).authMode
+  );
+  const authModeRef = useRef(authMode);
+
+  useEffect(() => {
+    authModeRef.current = authMode;
+  }, [authMode]);
+
+  useEffect(() => {
+    const initialUrl = getUrlForAuthMode(authModeRef.current);
+    replaceHistoryState(
+      window.history,
+      buildHistoryState({ kind: 'AUTH', authMode: authModeRef.current }),
+      initialUrl
+    );
+
+    const handlePopState = (event) => {
+      const parsed = parseRouteFromHistoryEvent(event?.state, window.location);
+      const next = resolveUnauthenticatedRoute(parsed);
+
+      if (next.redirected) {
+        replaceHistoryState(
+          window.history,
+          buildHistoryState({ kind: 'AUTH', authMode: authModeRef.current }),
+          getUrlForAuthMode(authModeRef.current)
+        );
+        return;
+      }
+
+      setAuthMode(next.authMode);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, []);
+
+  const handleAuthModeChange = (nextMode) => {
+    const normalized = nextMode === 'register' ? 'register' : 'login';
+    if (normalized === authMode) return;
+    setAuthMode(normalized);
+    pushHistoryState(
+      window.history,
+      buildHistoryState({ kind: 'AUTH', authMode: normalized }),
+      getUrlForAuthMode(normalized)
+    );
+  };
+
+  return <AuthPage mode={authMode} onModeChange={handleAuthModeChange} />;
+}
+
+/**
+ * Authenticated Shell - Manages active game sessions and History API URL routing.
+ */
+function AuthenticatedShell({ user }) {
+  const userRole = user?.role || 'player';
+  const [currentScreen, setCurrentScreen] = useState(
+    () =>
+      resolveAuthenticatedScreen(parseRouteFromLocation(window.location), {
+        userRole,
+        hasActiveGameSession: false,
+      }).screen
+  );
   const [activeGameSession, setActiveGameSession] = useState(null);
   const [pendingNavigation, setPendingNavigation] = useState(null);
+  const [exitConfirmation, setExitConfirmation] = useState(null);
   const [isOnline, setIsOnline] = useState(
     typeof navigator !== 'undefined' && typeof navigator.onLine === 'boolean' ? navigator.onLine : true
   );
+
+  const stateRef = useRef({
+    currentScreen,
+    activeGameSession,
+    userRole,
+  });
+  const hasPushedGameEntryRef = useRef(false);
+  const enteredGameFromRef = useRef(null);
+  const poppedFromScreenRef = useRef(null);
+  const exitConfirmationRef = useRef(null);
+  const skipNextPopstateScreenRef = useRef(null);
+  const popStateHandlerRef = useRef(null);
+
+  useEffect(() => {
+    stateRef.current = {
+      currentScreen,
+      activeGameSession,
+      userRole,
+    };
+  }, [currentScreen, activeGameSession, userRole]);
+
+  useEffect(() => {
+    exitConfirmationRef.current = exitConfirmation;
+  }, [exitConfirmation]);
+
+  useEffect(() => {
+    popStateHandlerRef.current = (event) => {
+      const snapshot = stateRef.current;
+      const isDailySession = Boolean(
+        snapshot.activeGameSession?.isDailyChallenge ||
+          snapshot.activeGameSession?.session?.isDailyChallenge
+      );
+
+      const action = computePopStateAction({
+        eventState: event?.state,
+        locationLike: window.location,
+        currentScreen: snapshot.currentScreen,
+        hasActiveGameSession: Boolean(snapshot.activeGameSession),
+        isDailySession,
+        userRole: snapshot.userRole,
+        skipScreen: skipNextPopstateScreenRef.current,
+      });
+
+      skipNextPopstateScreenRef.current = null;
+
+      if (action.type === 'SKIP_POPSTATE') {
+        return;
+      }
+
+      if (action.type === 'DEFER_GAME_EXIT') {
+        const levelNumber =
+          snapshot.activeGameSession?.session?.levelNumber ||
+          snapshot.activeGameSession?.level?.levelNumber ||
+          null;
+        const gameUrl = getUrlForScreen(AUTHENTICATED_SCREENS.GAME, {
+          levelNumber,
+          isDailyChallenge: isDailySession,
+        });
+
+        // Synchronously hold the active game URL on browser history while asking confirmation
+        pushHistoryState(
+          window.history,
+          buildHistoryState({
+            kind: 'APP',
+            screen: AUTHENTICATED_SCREENS.GAME,
+            levelNumber,
+            isDailyChallenge: isDailySession,
+          }),
+          gameUrl
+        );
+
+        if (!exitConfirmationRef.current) {
+          poppedFromScreenRef.current = action.destinationScreen;
+          const confirmPayload = { destination: action.destinationScreen };
+          exitConfirmationRef.current = confirmPayload;
+          setExitConfirmation(confirmPayload);
+        }
+        return;
+      }
+
+      if (action.shouldReplaceHistory) {
+        replaceHistoryState(
+          window.history,
+          buildHistoryState({ kind: 'APP', screen: action.screen }),
+          action.url
+        );
+      }
+
+      stateRef.current = {
+        ...snapshot,
+        currentScreen: action.screen,
+      };
+      setCurrentScreen(action.screen);
+    };
+  });
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -171,57 +346,155 @@ function GameApp() {
     };
   }, []);
 
-  // Loading Splash Screen while checking JWT session
-  if (isLoading) {
-    return (
-      <div className="splash-screen" role="status" aria-live="polite">
-        <div className="splash-card">
-          <div className="splash-worm-animation">🐛</div>
-          <h1 className="splash-title">{GAME_NAME}</h1>
-          <p className="splash-subtitle">Connecting to VELoop Rewards...</p>
-          <div className="loading-bar">
-            <div className="loading-fill"></div>
-          </div>
-        </div>
-      </div>
+  // Stamp initial browser history state and listen for Back/Forward navigation
+  useEffect(() => {
+    const initialSnapshot = stateRef.current;
+    const initialResolved = resolveAuthenticatedScreen(
+      { kind: 'APP', screen: initialSnapshot.currentScreen },
+      {
+        userRole: initialSnapshot.userRole,
+        hasActiveGameSession: Boolean(initialSnapshot.activeGameSession),
+      }
     );
-  }
 
-  // Unauthenticated players see the Auth Portal
-  if (!isAuthenticated) {
-    return <AuthPage />;
-  }
+    replaceHistoryState(
+      window.history,
+      buildHistoryState({ kind: 'APP', screen: initialResolved.screen }),
+      initialResolved.url
+    );
+
+    const onPopState = (event) => {
+      if (typeof popStateHandlerRef.current === 'function') {
+        popStateHandlerRef.current(event);
+      }
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+    };
+  }, []);
 
   // Intercept navigation while in GAME to trigger safe abandonment / terminal verification
   const handleNavigate = (targetScreen) => {
-    if (currentScreen === 'GAME') {
+    if (currentScreen === AUTHENTICATED_SCREENS.GAME && activeGameSession) {
+      exitConfirmationRef.current = null;
+      poppedFromScreenRef.current = null;
+      setExitConfirmation(null);
       setPendingNavigation(targetScreen);
-    } else {
-      setCurrentScreen(targetScreen);
+      return;
     }
+
+    const resolved = resolveAuthenticatedScreen(
+      { kind: 'APP', screen: targetScreen },
+      { userRole, hasActiveGameSession: Boolean(activeGameSession) }
+    );
+
+    if (resolved.screen === currentScreen) {
+      return;
+    }
+
+    stateRef.current = {
+      ...stateRef.current,
+      currentScreen: resolved.screen,
+    };
+    setCurrentScreen(resolved.screen);
+    pushHistoryState(
+      window.history,
+      buildHistoryState({ kind: 'APP', screen: resolved.screen }),
+      resolved.url
+    );
   };
 
   // Called when GamePlayPage confirms terminal exit has been recorded
   const handleConfirmExit = (destination = null) => {
-    const dest = destination || (activeGameSession?.isDailyChallenge ? 'DAILY' : 'LEVELS');
+    const isDaily = Boolean(
+      activeGameSession?.isDailyChallenge || activeGameSession?.session?.isDailyChallenge
+    );
+    const plan = computeGameExitPlan({
+      destination,
+      isDailyChallenge: isDaily,
+      wasPopstate: false,
+      hasPushedGameEntry: hasPushedGameEntryRef.current,
+      enteredGameFrom: enteredGameFromRef.current,
+      poppedFromScreen: poppedFromScreenRef.current,
+      userRole,
+    });
+
+    hasPushedGameEntryRef.current = false;
+    enteredGameFromRef.current = null;
+    poppedFromScreenRef.current = null;
+    exitConfirmationRef.current = null;
+
+    stateRef.current = {
+      ...stateRef.current,
+      currentScreen: plan.screen,
+      activeGameSession: null,
+    };
     setActiveGameSession(null);
     setPendingNavigation(null);
-    setCurrentScreen(dest);
+    setExitConfirmation(null);
+    setCurrentScreen(plan.screen);
+
+    if (plan.historyAction === 'BACK') {
+      skipNextPopstateScreenRef.current = plan.screen;
+      goHistoryBack(window.history);
+    } else {
+      replaceHistoryState(
+        window.history,
+        buildHistoryState({ kind: 'APP', screen: plan.screen }),
+        plan.url
+      );
+    }
+  };
+
+  // Called when the player chooses "Stay in Game" on exit confirmation or exit notice
+  const handleCancelExit = () => {
+    exitConfirmationRef.current = null;
+    poppedFromScreenRef.current = null;
+    setExitConfirmation(null);
+    setPendingNavigation(null);
   };
 
   // Called from LevelSelectionPage modal
   const handleStartGame = (sessionData, levelData) => {
-    setActiveGameSession({ session: sessionData, level: levelData });
-    setCurrentScreen('GAME');
+    const levelNumber = sessionData?.levelNumber || levelData?.levelNumber || null;
+    enteredGameFromRef.current = currentScreen;
+    hasPushedGameEntryRef.current = true;
+    poppedFromScreenRef.current = null;
+    exitConfirmationRef.current = null;
+    skipNextPopstateScreenRef.current = null;
+
+    const nextSession = { session: sessionData, level: levelData };
+    stateRef.current = {
+      ...stateRef.current,
+      currentScreen: AUTHENTICATED_SCREENS.GAME,
+      activeGameSession: nextSession,
+    };
+    setActiveGameSession(nextSession);
+    setPendingNavigation(null);
+    setExitConfirmation(null);
+    setCurrentScreen(AUTHENTICATED_SCREENS.GAME);
+
+    pushHistoryState(
+      window.history,
+      buildHistoryState({
+        kind: 'APP',
+        screen: AUTHENTICATED_SCREENS.GAME,
+        levelNumber,
+        isDailyChallenge: false,
+      }),
+      getUrlForScreen(AUTHENTICATED_SCREENS.GAME, { levelNumber, isDailyChallenge: false })
+    );
   };
 
   // Initiates fresh session for same level on restart and updates parent state
   const handleRestartSession = async (levelNumber) => {
     const res = await levelService.startLevelSession(levelNumber);
     if (res && res.success && res.data) {
-      setActiveGameSession(prev => ({
+      setActiveGameSession((prev) => ({
         ...prev,
-        session: res.data
+        session: res.data,
       }));
       return res.data;
     }
@@ -231,7 +504,7 @@ function GameApp() {
   // Sequential Next-Level Transition (validates level configuration before starting session)
   const handleNextLevel = async (nextLevelNumber) => {
     if (activeGameSession?.isDailyChallenge) {
-      setCurrentScreen('DAILY');
+      handleConfirmExit(AUTHENTICATED_SCREENS.DAILY);
       return;
     }
 
@@ -246,12 +519,53 @@ function GameApp() {
         throw new Error('Failed to initiate session for next level.');
       }
 
-      setActiveGameSession({ session: sessionRes.data, level: levelRes.data });
+      poppedFromScreenRef.current = null;
+      exitConfirmationRef.current = null;
+      skipNextPopstateScreenRef.current = null;
+      const nextSession = { session: sessionRes.data, level: levelRes.data };
+      stateRef.current = {
+        ...stateRef.current,
+        currentScreen: AUTHENTICATED_SCREENS.GAME,
+        activeGameSession: nextSession,
+      };
+      setActiveGameSession(nextSession);
       setPendingNavigation(null);
-      setCurrentScreen('GAME');
+      setExitConfirmation(null);
+      setCurrentScreen(AUTHENTICATED_SCREENS.GAME);
+
+      replaceHistoryState(
+        window.history,
+        buildHistoryState({
+          kind: 'APP',
+          screen: AUTHENTICATED_SCREENS.GAME,
+          levelNumber: nextLevelNumber,
+          isDailyChallenge: false,
+        }),
+        getUrlForScreen(AUTHENTICATED_SCREENS.GAME, {
+          levelNumber: nextLevelNumber,
+          isDailyChallenge: false,
+        })
+      );
     } catch (err) {
       console.error('Failed to transition to next level:', err);
-      setCurrentScreen('LEVELS');
+      hasPushedGameEntryRef.current = false;
+      enteredGameFromRef.current = null;
+      poppedFromScreenRef.current = null;
+      exitConfirmationRef.current = null;
+      stateRef.current = {
+        ...stateRef.current,
+        currentScreen: AUTHENTICATED_SCREENS.LEVELS,
+        activeGameSession: null,
+      };
+      setActiveGameSession(null);
+      setPendingNavigation(null);
+      setExitConfirmation(null);
+      setCurrentScreen(AUTHENTICATED_SCREENS.LEVELS);
+      replaceHistoryState(
+        window.history,
+        buildHistoryState({ kind: 'APP', screen: AUTHENTICATED_SCREENS.LEVELS }),
+        getUrlForScreen(AUTHENTICATED_SCREENS.LEVELS)
+      );
     }
   };
 
@@ -261,18 +575,48 @@ function GameApp() {
       const res = await dailyChallengeService.startDailyChallenge(date);
       if (res && res.success && res.session) {
         const levelRes = await levelService.getLevelByNumber(res.levelNumber);
-        setActiveGameSession({
+        enteredGameFromRef.current = currentScreen;
+        hasPushedGameEntryRef.current = true;
+        poppedFromScreenRef.current = null;
+        exitConfirmationRef.current = null;
+        skipNextPopstateScreenRef.current = null;
+
+        const nextSession = {
           session: res.session,
-          level: levelRes?.data || { levelNumber: res.levelNumber, title: `Daily Challenge - Level ${res.levelNumber}` },
+          level: levelRes?.data || {
+            levelNumber: res.levelNumber,
+            title: `Daily Challenge - Level ${res.levelNumber}`,
+          },
           isDailyChallenge: true,
           challengeDate: res.date,
-        });
+        };
+        stateRef.current = {
+          ...stateRef.current,
+          currentScreen: AUTHENTICATED_SCREENS.GAME,
+          activeGameSession: nextSession,
+        };
+        setActiveGameSession(nextSession);
         setPendingNavigation(null);
-        setCurrentScreen('GAME');
+        setExitConfirmation(null);
+        setCurrentScreen(AUTHENTICATED_SCREENS.GAME);
+
+        pushHistoryState(
+          window.history,
+          buildHistoryState({
+            kind: 'APP',
+            screen: AUTHENTICATED_SCREENS.GAME,
+            levelNumber: res.levelNumber,
+            isDailyChallenge: true,
+          }),
+          getUrlForScreen(AUTHENTICATED_SCREENS.GAME, {
+            levelNumber: res.levelNumber,
+            isDailyChallenge: true,
+          })
+        );
       }
     } catch (err) {
       console.error('Failed to start daily challenge:', err);
-      alert(err.message || 'Unable to start today\'s daily challenge.');
+      alert(err.message || "Unable to start today's daily challenge.");
     }
   };
 
@@ -300,9 +644,8 @@ function GameApp() {
         {currentScreen === 'GAME_READY' && (
           <LevelReadyScreen
             sessionData={activeGameSession}
-            onStartGame={() => setCurrentScreen('GAME')}
-            onBack={() => setCurrentScreen('LEVELS')}
-            onReturnHome={() => setCurrentScreen('HOME')}
+            onStartGame={() => handleNavigate('GAME')}
+            onBack={() => handleNavigate('LEVELS')}
           />
         )}
 
@@ -313,7 +656,9 @@ function GameApp() {
             isDailyChallenge={Boolean(activeGameSession.isDailyChallenge || activeGameSession.session?.isDailyChallenge)}
             challengeDate={activeGameSession.challengeDate || activeGameSession.session?.challengeDate}
             pendingNavigation={pendingNavigation}
+            exitConfirmation={exitConfirmation}
             onConfirmExit={handleConfirmExit}
+            onCancelExit={handleCancelExit}
             onNextLevel={handleNextLevel}
             onRestartSession={handleRestartSession}
           />
@@ -342,7 +687,7 @@ function GameApp() {
           />
         )}
 
-        {currentScreen === 'ADMIN' && (
+        {currentScreen === 'ADMIN' && userRole === 'admin' && (
           <PlaceholderScreen
             title="Administrator Level Editor"
             milestone="Frontend Milestone 6"
@@ -353,6 +698,37 @@ function GameApp() {
       </main>
     </div>
   );
+}
+
+/**
+ * Screen manager controlling auth gate and History API shells.
+ */
+function GameApp() {
+  const { user, isAuthenticated, isLoading } = useAuth();
+
+  // Loading Splash Screen while checking JWT session
+  if (isLoading) {
+    return (
+      <div className="splash-screen" role="status" aria-live="polite">
+        <div className="splash-card">
+          <div className="splash-worm-animation">🐛</div>
+          <h1 className="splash-title">{GAME_NAME}</h1>
+          <p className="splash-subtitle">Connecting to VELoop Rewards...</p>
+          <div className="loading-bar">
+            <div className="loading-fill"></div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Unauthenticated players see the Auth Portal
+  if (!isAuthenticated) {
+    return <UnauthenticatedShell />;
+  }
+
+  const userKey = user?._id || user?.id || user?.email || 'auth';
+  return <AuthenticatedShell key={userKey} user={user} />;
 }
 
 export function App() {

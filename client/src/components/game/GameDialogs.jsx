@@ -512,3 +512,60 @@ export function FailureDialog({
     </div>
   );
 }
+
+export function ExitConfirmationDialog({
+  isOpen,
+  levelNumber,
+  moves = 0,
+  isLeaving = false,
+  onStayInGame,
+  onLeaveGame,
+}) {
+  if (!isOpen) return null;
+
+  return (
+    <div
+      className="modal-backdrop exit-confirm-backdrop"
+      style={{ zIndex: 300 }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="exit-confirm-title"
+    >
+      <div className="modal-card failure-modal exit-confirm-modal">
+        <div className="failure-icon" aria-hidden="true">⚠️</div>
+        <h2 id="exit-confirm-title">Leave Level {levelNumber}?</h2>
+        <p className="failure-description" style={{ marginTop: '0.6rem' }}>
+          You have an active game in progress
+          {moves > 0 ? ` (${moves} move${moves === 1 ? '' : 's'} made)` : ''}.
+          {' '}Leaving now will end this run.
+        </p>
+
+        {isLeaving && (
+          <div className="dialog-pending-state">
+            <div className="loading-spinner" />
+            <p>Saving progress and closing session safely...</p>
+          </div>
+        )}
+
+        <div className="victory-actions" style={{ marginTop: '1.25rem', justifyContent: 'center' }}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={onStayInGame}
+            disabled={isLeaving}
+          >
+            Stay in Game
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={onLeaveGame}
+            disabled={isLeaving}
+          >
+            {isLeaving ? 'Leaving...' : 'Leave Game'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

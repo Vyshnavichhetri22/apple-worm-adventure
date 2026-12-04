@@ -7,7 +7,7 @@
  *   (auth, wallet, transactions, game sessions, streaks, leaderboards, and ad claims must remain server-authoritative).
  */
 
-const CACHE_NAME = 'apple-worm-v1';
+const CACHE_NAME = 'apple-worm-v2';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -74,7 +74,29 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. Static shell and asset caching strategy (Stale-While-Revalidate)
+  // 3. HTML navigation documents: Network-First so new deployments/builds take effect immediately
+  if (request.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') {
+    event.respondWith(
+      fetch(request)
+        .then((networkResponse) => {
+          if (
+            networkResponse &&
+            networkResponse.status === 200 &&
+            networkResponse.type === 'basic'
+          ) {
+            const responseToCache = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(request, responseToCache);
+            });
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match('/index.html').then((cached) => cached || caches.match('/')))
+    );
+    return;
+  }
+
+  // 4. Versioned static shell and asset caching strategy (Stale-While-Revalidate)
   event.respondWith(
     caches.match(request).then((cachedResponse) => {
       const fetchPromise = fetch(request)
@@ -92,13 +114,7 @@ self.addEventListener('fetch', (event) => {
           }
           return networkResponse;
         })
-        .catch(() => {
-          // If offline and request is for navigation (HTML page), return cached root index.html
-          if (request.mode === 'navigate') {
-            return caches.match('/index.html');
-          }
-          return null;
-        });
+        .catch(() => null);
 
       return cachedResponse || fetchPromise;
     })

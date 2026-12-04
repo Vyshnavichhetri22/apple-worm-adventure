@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 import { WormGameEngine } from '../components/game/WormGameEngine';
 import GameCanvas from '../components/game/GameCanvas';
 import GameControls from '../components/game/GameControls';
-import { VictoryDialog, FailureDialog } from '../components/game/GameDialogs';
+import { VictoryDialog, FailureDialog, ExitConfirmationDialog } from '../components/game/GameDialogs';
 import RewardedAdModal from '../components/game/RewardedAdModal';
 import LevelOneOnboardingBanner from '../components/game/LevelOneOnboardingBanner';
 import levelService from '../services/levelService';
@@ -48,7 +48,9 @@ export default function GamePlayPage({
   isDailyChallenge = false,
   challengeDate = null,
   pendingNavigation,
+  exitConfirmation = null,
   onConfirmExit,
+  onCancelExit,
   onNextLevel,
   onRestartSession,
 }) {
@@ -133,6 +135,10 @@ export default function GamePlayPage({
   const walletBalance = typeof contextBalance === 'number' ? contextBalance : 0;
   const updateBalanceRef = useRef(updateBalance);
   useEffect(() => {
+    isExitPromptOpenRef.current = Boolean(exitConfirmation || navigationError);
+  }, [exitConfirmation, navigationError]);
+
+  useEffect(() => {
     updateBalanceRef.current = updateBalance;
   }, [updateBalance]);
 
@@ -151,6 +157,7 @@ export default function GamePlayPage({
 
   const terminalOperationRef = useRef(null);
   const isTerminalRef = useRef(false);
+  const isExitPromptOpenRef = useRef(false);
 
   // FIFO Checkpoint Queue and error tracking
   const checkpointQueueRef = useRef([]);
@@ -905,7 +912,8 @@ export default function GamePlayPage({
         currentEngine.status !== 'PLAYING' ||
         terminalOperationRef.current ||
         backendSessionStatusRef.current !== 'ACTIVE' ||
-        isTerminalRef.current
+        isTerminalRef.current ||
+        isExitPromptOpenRef.current
       ) {
         return;
       }
@@ -1719,6 +1727,23 @@ export default function GamePlayPage({
         />
       </div>
 
+      <ExitConfirmationDialog
+        isOpen={Boolean(exitConfirmation) && !navigationError}
+        levelNumber={levelNumber}
+        moves={engine.movesCount}
+        isLeaving={isLeaving}
+        onStayInGame={() => {
+          if (typeof onCancelExit === 'function') {
+            onCancelExit();
+          }
+        }}
+        onLeaveGame={() => {
+          const target =
+            exitConfirmation?.destination || (effectiveIsDaily ? 'DAILY' : 'LEVELS');
+          handleLeaveGame(target);
+        }}
+      />
+
       {navigationError && (
         <div className="modal-backdrop">
           <div className="modal-card">
@@ -1759,10 +1784,13 @@ export default function GamePlayPage({
                 onClick={() => {
                   setNavigationError(null);
                   setModalFeedback(null);
-    setActionFeedback(null);
-    setHintMoves(null);
-    setBoosterNoticeActive(false);
+                  setActionFeedback(null);
+                  setHintMoves(null);
+                  setBoosterNoticeActive(false);
                   queuedExitDestinationRef.current = null;
+                  if (typeof onCancelExit === 'function') {
+                    onCancelExit();
+                  }
                 }}
               >
                 Stay in Game
@@ -1880,7 +1908,11 @@ GamePlayPage.propTypes = {
   isDailyChallenge: PropTypes.bool,
   challengeDate: PropTypes.string,
   pendingNavigation: PropTypes.string,
+  exitConfirmation: PropTypes.shape({
+    destination: PropTypes.string,
+  }),
   onConfirmExit: PropTypes.func.isRequired,
+  onCancelExit: PropTypes.func,
   onNextLevel: PropTypes.func.isRequired,
   onRestartSession: PropTypes.func.isRequired,
 };

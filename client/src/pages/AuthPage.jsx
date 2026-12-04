@@ -8,10 +8,11 @@ import { useState } from 'react';
 import { GAME_NAME } from '../config/gameConfig.js';
 import { useAuth } from '../context/AuthContext.jsx';
 
-export function AuthPage() {
+export function AuthPage({ mode: controlledMode, onModeChange } = {}) {
   const { login, register } = useAuth();
 
-  const [mode, setMode] = useState('login'); // 'login' | 'register'
+  const [internalMode, setInternalMode] = useState(controlledMode || 'login'); // 'login' | 'register'
+  const mode = controlledMode || internalMode;
   const [formData, setFormData] = useState({
     username: '',
     email: '',
@@ -31,7 +32,12 @@ export function AuthPage() {
   };
 
   const handleModeSwitch = (newMode) => {
-    setMode(newMode);
+    if (!controlledMode) {
+      setInternalMode(newMode);
+    }
+    if (typeof onModeChange === 'function') {
+      onModeChange(newMode);
+    }
     setValidationError('');
     setServerError('');
     setFormData({
